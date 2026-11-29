@@ -1,0 +1,9 @@
+chromadb>=1.0
+openai>=1.0
+python-dotenv
+tiktoken
+numpy
+rank-bm25
+pyyaml
+# Solo para EMBEDDING_PROVIDER=local (descarga ~500 MB con torch):
+# sentence-transformers

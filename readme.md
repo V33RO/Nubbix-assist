@@ -346,3 +346,38 @@ Las credenciales y tokens de API personales deben rotarse o revocarse como parte
 
 TOTAL: 30 chunks | min 29 | max 101 | prom 95
 (.venv) 
+
+
+Modelo	text-embedding-3-small	 OPENAI
+
+Embeddings detrás de una sola interfaz (embeddings.py): ingesta y consulta usan el mismo módulo, o sea el mismo modelo. Se elige por variable de entorno.
+
+Chroma: métrica coseno explícita, embedding_function=None y una colección por estrategia (nubbix_seccion y nubbix_fijo).
+
+El índice recuerda su modelo: se guarda en los metadatos de la colección. Si consultás con otro modelo, get_collection tira un error claro en vez de devolver resultados basura sin avisar.
+La ingesta reconstruye la colección de cero cada vez, así es reproducible y no quedan chunks viejos.
+
+$ python -m ingest.ingest --strategy seccion
+[1/3] 18 chunks con la estrategia 'seccion'
+[2/3] embeddings generados: 18 x 1536 dimensiones
+[3/3] indexado en la colección 'nubbix_seccion' (18 registros) en 3.7s
+
+Prueba de humo: ¿Cuánta plata me dan por mes para pagar internet en casa?
+  0.455  hr_policies.md_1  (Modalidad de Trabajo y Home Office)
+  0.356  finance_processes.md_2  (Fechas y Proceso de Cobro de Haberes)
+  0.329  hr_policies.md_5  (Beneficios)
+(.venv) 
+
+$ python -m ingest.ingest --strategy fijo
+[1/3] 30 chunks con la estrategia 'fijo'
+[2/3] embeddings generados: 30 x 1536 dimensiones
+[3/3] indexado en la colección 'nubbix_fijo' (30 registros) en 3.1s
+
+Prueba de humo: ¿Cuánta plata me dan por mes para pagar internet en casa?
+  0.481  hr_policies.md_2  (Licencias y Vacaciones)
+  0.417  hr_policies.md_3  (Modalidad de Trabajo y Home Office)
+  0.361  hr_policies.md_9  (Beneficios)
+(.venv) 
+
+
+
