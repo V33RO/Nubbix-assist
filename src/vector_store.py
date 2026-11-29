@@ -59,3 +59,13 @@ def search_vector(strategy: str, query_vector: list[float], k: int = 5) -> list[
         for id_, doc, meta, dist in zip(r["ids"][0], r["documents"][0],
                                         r["metadatas"][0], r["distances"][0])
     ]
+
+
+def get_all_chunks(strategy: str) -> list[dict]:
+    """Todos los chunks de la colección (para construir el índice léxico sobre los MISMOS chunks)."""
+    col = _client().get_collection(collection_name(strategy), embedding_function=None)
+    r = col.get(include=["documents", "metadatas"])
+    return [
+        {"chunk_id": id_, "source": meta["source"], "section": meta["section"], "content": doc}
+        for id_, doc, meta in zip(r["ids"], r["documents"], r["metadatas"])
+    ]

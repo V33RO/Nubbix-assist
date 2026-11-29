@@ -380,4 +380,112 @@ Prueba de humo: ¿Cuánta plata me dan por mes para pagar internet en casa?
 (.venv) 
 
 
+Conclusiones:
+
+seccion acierta limpio: hr_policies.md_1 (Home Office) sale primero con 0.455, y el siguiente queda bastante abajo (0.356).
+
+fijo también la trae, pero con un margen más chico (0.481 vs 0.417), y la primera etiqueta dice "Licencias y Vacaciones". Esa etiqueta es la sección donde empieza la ventana, no donde está el dato, así que ese chunk probablemente cruza al encabezado de Home Office.
+Los distractores ya aparecen solos: "Cobro de Haberes" y "Beneficios" compiten por ser plata mensual.
+
+bm25+vectorial+rrf
+
+Vectorial: Chroma, coseno, top-20 candidatos.
+
+Léxica: BM25 (k1=1.5, b=0.75) en memoria, construida sobre los mismos chunks que están en Chroma. Tokeniza en minúsculas, sin tildes, sin stopwords y con plural simple. Los montos como 45.000 quedan como un solo token.
+
+Fusión: RRF con k=60. Usa solo posiciones, porque el coseno y el puntaje de BM25 no son comparables.
+
+retrieve(question, strategy, top_k, mode) acepta mode="vector" | "lexical" | "hybrid".
+
+No hay stemming real. La consulta "rendición" se tokeniza como rendicion, pero el documento dice "rendiciones" y queda como rendicione, así que no matchean. Ahí la vectorial tiene que rescatar.
+
+python -m src.retriever "¿Hasta qué día puedo cargar una rendición de gastos?" --strategy seccion
+
+== vector ==
+  0.4719  finance_processes.md_0     Reintegro de Gastos y Viáticos
+  0.4510  finance_processes.md_5     Facturación y Comprobantes Fiscales
+  0.4397  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes
+  0.4352  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
+  0.3675  finance_processes.md_1     Solicitud de Compras de Insumos y Licencias
+
+== lexical ==
+  4.8589  hr_policies.md_5           Beneficios
+  2.9429  finance_processes.md_0     Reintegro de Gastos y Viáticos
+  1.9949  hr_policies.md_2           Licencias por Enfermedad y Ausentismo
+  1.4994  finance_processes.md_5     Facturación y Comprobantes Fiscales
+  1.3976  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
+
+== hybrid ==
+  0.0325  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #1, lex #2)
+  0.0318  finance_processes.md_5     Facturación y Comprobantes Fiscales  (vec #2, lex #4)
+  0.0310  hr_policies.md_2           Licencias por Enfermedad y Ausentismo  (vec #6, lex #3)
+  0.0306  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes  (vec #3, lex #8)
+  0.0301  hr_policies.md_5           Beneficios  (vec #13, lex #1)
+(.venv) 
+
+ python -m src.retriever "¿Qué hago si me roban la notebook en un viaje?" --strategy seccion
+
+== vector ==
+  0.4661  it_manual.md_1             Equipos de Trabajo y Hardware
+  0.4508  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
+  0.3725  it_manual.md_5             Offboarding y Baja de Colaboradores
+  0.3691  it_manual.md_3             Seguridad de Datos y Backups
+  0.3110  it_manual.md_2             Políticas de Contraseñas y MFA
+
+== lexical ==
+  2.5927  finance_processes.md_0     Reintegro de Gastos y Viáticos
+  1.7724  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
+
+== hybrid ==
+  0.0323  it_manual.md_4             Soporte Técnico y Mesa de Ayuda  (vec #2, lex #2)
+  0.0315  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #6, lex #1)
+  0.0164  it_manual.md_1             Equipos de Trabajo y Hardware  (vec #1, lex #None)
+  0.0159  it_manual.md_5             Offboarding y Baja de Colaboradores  (vec #3, lex #None)
+  0.0156  it_manual.md_3             Seguridad de Datos y Backups  (vec #4, lex #None)
+
+   python -m src.retriever "¿Cuánta plata me dan por mes para internet en casa?" --strategy fijo
+
+== vector ==
+  0.4919  hr_policies.md_2           Licencias y Vacaciones
+  0.4246  hr_policies.md_3           Modalidad de Trabajo y Home Office
+  0.3586  hr_policies.md_9           Beneficios
+  0.3420  finance_processes.md_7     Bonos y Compensación Variable
+  0.3343  finance_processes.md_1     Reintegro de Gastos y Viáticos
+
+== lexical ==
+  1.8939  finance_processes.md_1     Reintegro de Gastos y Viáticos
+  1.3093  hr_policies.md_3           Modalidad de Trabajo y Home Office
+  1.2937  finance_processes.md_2     Reintegro de Gastos y Viáticos
+  1.2937  hr_policies.md_2           Licencias y Vacaciones
+  1.2785  finance_processes.md_4     Fechas y Proceso de Cobro de Haberes
+
+== hybrid ==
+  0.0323  hr_policies.md_3           Modalidad de Trabajo y Home Office  (vec #2, lex #2)
+  0.0320  hr_policies.md_2           Licencias y Vacaciones  (vec #1, lex #4)
+  0.0318  finance_processes.md_1     Reintegro de Gastos y Viáticos  (vec #5, lex #1)
+  0.0308  finance_processes.md_2     Reintegro de Gastos y Viáticos  (vec #7, lex #3)
+  0.0301  finance_processes.md_4     Fechas y Proceso de Cobro de Haberes  (vec #8, lex #5)
+(.venv)
+
+$ python -m src.retriever "ExpenseHub" --strategy seccion
+
+== vector ==
+  0.3418  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
+  0.3259  finance_processes.md_0     Reintegro de Gastos y Viáticos
+  0.2713  finance_processes.md_5     Facturación y Comprobantes Fiscales
+  0.2699  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes
+  0.2557  hr_policies.md_5           Beneficios
+
+== lexical ==
+  1.8509  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
+  1.7875  finance_processes.md_0     Reintegro de Gastos y Viáticos
+
+== hybrid ==
+  0.0328  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos  (vec #1, lex #1)
+  0.0323  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #2, lex #2)
+  0.0159  finance_processes.md_5     Facturación y Comprobantes Fiscales  (vec #3, lex #None)
+  0.0156  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes  (vec #4, lex #None)
+  0.0154  hr_policies.md_5           Beneficios  (vec #5, lex #None)
+(.venv)
+
 
