@@ -488,4 +488,69 @@ $ python -m src.retriever "ExpenseHub" --strategy seccion
   0.0154  hr_policies.md_5           Beneficios  (vec #5, lex #None)
 (.venv)
 
+Generacion con citas
+
+Retrieval y generación separados: retrieve() y generate_answer() son funciones independientes.
+
+chunks_related solo incluye los chunks que la respuesta cita y que existen en el contexto. Una cita inventada se descarta, y así nunca se "certifica" una fuente falsa.
+
+Prompt versionado en YAML, con reglas explícitas: usar solo los fragmentos, citar [id] exacto, combinar fragmentos de documentos distintos y aclarar si solo se responde una parte.
+
+Rechazo honesto ya incluido (bonus): el prompt define una frase fija de abstención ("No encontré esa información en la documentación de Nubbix."), así se detecta automáticamente con is_refusal() sin necesitar un juez.
+score es el puntaje del retrieval. En modo híbrido es el RRF (valores ~0.03), no una similitud interpretable.
+
+ python -m src.cli "¿Hasta qué día del mes puedo cargar una rendición de gastos?"
+{
+  "user_question": "¿Hasta qué día del mes puedo cargar una rendición de gastos?",
+  "system_answer": "Podés cargarla hasta antes del día 25 de cada mes en ExpenseHub. [finance_processes.md_0]",
+  "chunks_related": [
+    {
+      "chunk_id": "finance_processes.md_0",
+      "source": "finance_processes.md",
+      "content": "Procesos Financieros y Reintegros - Nubbix > Reintegro de Gastos y Viáticos\n\nLos gastos operativos, viajes corporativos o comidas con clientes pueden ser reembolsados cumpliendo las siguientes condiciones:\n- Todos los comprobantes deben ser facturas A o B a nombre de Nubbix S.A.\n- El monto máximo diario permitido para almuerzo/cena corporativa en viajes es de $25,000 ARS.\n- Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes.\n- Reintegros ingresados después del día 25 se procesarán en el ciclo de pagos del mes siguiente.",
+      "score": 0.0325
+    }
+  ]
+}
+(.venv)
+
+python -m src.cli "Si me roban la notebook durante un viaje de trabajo, ¿qué tengo que hacer y puedo pedir reintegro?"
+{
+  "user_question": "Si me roban la notebook durante un viaje de trabajo, ¿qué tengo que hacer y puedo pedir reintegro?",
+  "system_answer": "Notificá inmediatamente el robo en Slack **#it-ops** y por email a **it@nubbix.com**; si ocurrió fuera de tu domicilio, presentá la denuncia policial dentro de las 48 horas. [it_manual.md_1]\n\nDurante un viaje de trabajo, podés coordinar con IT un equipo de reemplazo temporal y gestionar con Finance el reintegro de los gastos asociados, si corresponde. [it_manual.md_4]",
+  "chunks_related": [
+    {
+      "chunk_id": "it_manual.md_4",
+      "source": "it_manual.md",
+      "content": "Manual de IT y Seguridad - Nubbix > Soporte Técnico y Mesa de Ayuda\n\nLos incidentes técnicos (fallas de hardware, errores de acceso, problemas de conectividad) se reportan por el canal de Slack #it-help o mediante ticket en la mesa de ayuda.\nEl SLA de primera respuesta es de 2 horas hábiles para incidentes críticos y de 24 horas hábiles para consultas generales.\nSi el incidente ocurre durante un viaje de trabajo, el colaborador puede solicitar un equipo de reemplazo temporal coordinando con IT y, de corresponder, gestionar el reintegro de los gastos asociados con Finance.",
+      "score": 0.0328
+    },
+    {
+      "chunk_id": "it_manual.md_1",
+      "source": "it_manual.md",
+      "content": "Manual de IT y Seguridad - Nubbix > Equipos de Trabajo y Hardware\n\nA cada nuevo integrante se le asigna una MacBook Pro M2/M3 o un Dell XPS de gama alta con 32GB RAM.\nLa renovación de equipos de cómputo se realiza cada 3 años.\nEn caso de pérdida, robo o daño grave del equipo corporativo, el colaborador debe:\n1. Notificar inmediatamente al canal de Slack #it-ops y enviar un email a it@nubbix.com.\n2. Presentar la denuncia policial correspondiente dentro de las 48 horas en caso de robo fuera del domicilio.",
+      "score": 0.0311
+    }
+  ]
+}
+(.venv) 
+
+$ python -m src.cli "¿Nubbix tiene estacionamiento para empleados en la oficina?"
+{
+  "user_question": "¿Nubbix tiene estacionamiento para empleados en la oficina?",
+  "system_answer": "No encontré esa información en la documentación de Nubbix.",
+  "chunks_related": []
+}
+(.venv)
+
+Analisis y conclusion:
+
+El rechazo honesto funciona: frase exacta y chunks_related vacío.
+
+La respuesta de la notebook está bien, pero incompleta: cita solo it_manual.md. Dice "gestionar con Finance el reintegro", pero no explica cómo (facturas A o B, ExpenseHub, antes del día 25). Es una respuesta fiel pero incompleta.
+
+El retrieval estuvo bien. finance_processes.md_0 (el chunk de reintegros) sale 2º en los tres modos, y it_manual.md_1 (robo de equipo) entra al top-5 en el híbrido. La evidencia sí llegó al contexto. Entonces la respuesta incompleta fue una falla de generación: el modelo tuvo el chunk de Finance y no lo usó.
+
+La hibridación se ve en acción: it_manual.md_1 quedó #3 en vectorial pero #8 en léxico. La léxica lo pierde porque la pregunta dice "roban" y el documento "robo", y sin stemming no matchean. El híbrido lo rescata gracias a la vectorial. 
+
 
