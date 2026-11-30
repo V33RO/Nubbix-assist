@@ -5,7 +5,6 @@ Asistente de conocimiento interno para empleados de Nubbix. Responde preguntas s
 y **respuestas con citas** en un contrato JSON. El proyecto compara dos estrategias de chunking con un
 golden dataset y mide el retrieval y la generación por separado.
 
-> Los puntos marcados con **[COMPLETAR]** dependen de datos que solo tenés vos. Revisalos antes de entregar.
 
 ## Contenido
 
