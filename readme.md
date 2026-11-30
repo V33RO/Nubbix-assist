@@ -40,7 +40,7 @@ python -m evals.runner --strategies seccion fijo --modes hybrid
 
 Modelos usados en las corridas de generación: `LLM_MODEL=gpt-6-luna`, y el mismo modelo como juez
 (`JUDGE_MODEL` sin definir; el JSON de resultados registra `modelo` y `juez`).
-Embeddings: OpenAI, 1536 dimensiones. **[COMPLETAR: nombre exacto del modelo de embeddings]**
+Embeddings: OpenAI, 1536 dimensiones.Model: text-embedding-3-small
 
 ## Arquitectura
 
@@ -64,7 +64,7 @@ top_k chunks ──► src/generator.py (prompt en prompts/generation.yaml) ─�
 
 - Vectorial: Chroma con coseno, top-20 candidatos.
 - Léxica: BM25 (k1=1.5, b=0.75) en memoria sobre los mismos chunks. Tokeniza en minúsculas, sin tildes,
-  sin stopwords y con plural simple. **No hay stemming real** (ver Limitaciones).
+  sin stopwords y con plural simple.
 - Fusión: RRF con k=60, usando solo posiciones, porque el coseno y el puntaje de BM25 no son comparables.
   Cada resultado trae `vector_rank` y `lexical_rank`.
 - `retrieve(question, strategy, top_k, mode)` acepta `vector`, `lexical` o `hybrid`, para medir los tres.
