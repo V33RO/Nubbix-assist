@@ -321,8 +321,6 @@ Resultado en ambas estrategias: **4 de 4 rechazadas con la frase fija y 0 rechaz
   Claude a partir del contenido de los tres documentos, con estos criterios: tipos de pregunta definidos (directa,
   sinónimos, código, hard negative, cruza_docs, fuera de la base), evidencia copiada textualmente, y hard
   negatives con una regla parecida que compita.
-- **Revisión humana del dataset.** **[COMPLETAR: describí qué revisaste, cómo (por ejemplo, pregunta por pregunta
-  contra el corpus) y qué cambiaste.]** Además, `evals/validate_dataset.py` comprueba automáticamente que toda la
-  evidencia existe en el corpus.
+- **Revisión humana del dataset.** se reviso si el fragmento con la respuesta y datos que respondia correspondia, evaluando si el juez rechazaba correctamente o afirmaba correctamente. Además, `evals/validate_dataset.py` comprueba automáticamente que toda la evidencia existe en el corpus.
 - **Juez v2.** El cambio de prompt lo propuso Claude a partir de mi revisión de los chunks; lo validé con el
   control negativo y una nueva corrida completa.
