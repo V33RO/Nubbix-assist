@@ -553,4 +553,20 @@ El retrieval estuvo bien. finance_processes.md_0 (el chunk de reintegros) sale 2
 
 La hibridación se ve en acción: it_manual.md_1 quedó #3 en vectorial pero #8 en léxico. La léxica lo pierde porque la pregunta dice "roban" y el documento "robo", y sin stemming no matchean. El híbrido lo rescata gracias a la vectorial. 
 
+Analisis Dataset
+
+ python -m evals.validate_dataset
+30 preguntas | por tipo: {'directa': 5, 'sinonimos': 7, 'codigo': 2, 'hard_negative': 8, 'cruza_docs': 4, 'fuera_de_base': 4}
+35 piezas de evidencia
+
+[seccion] 18 chunks | piezas partidas o sin cubrir: 0/35
+[fijo] 30 chunks | piezas partidas o sin cubrir: 3/35
+    G-06: El estipendio mensual para conectividad e insumos de Home Of...
+    G-24: El crédito de capacitación otorgado por People (USD 500 anua...
+    G-26: El estipendio mensual para conectividad e insumos de Home Of...
+
+Dataset válido: toda la evidencia existe en el corpus.
+
+
+Conclusion: fijo parte 3/35 piezas de evidencia (9%); seccion, 0/35
 
