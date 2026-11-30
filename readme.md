@@ -1,572 +1,329 @@
-$ python -m ingest.chunking seccion
---- finance_processes.md_0 | Reintegro de Gastos y Viáticos | 155 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Reintegro de Gastos y Viáticos
+# Nubbix Assist
+
+Asistente de conocimiento interno para empleados de Nubbix. Responde preguntas sobre tres documentos
+(`hr_policies.md`, `it_manual.md`, `finance_processes.md`) con **búsqueda híbrida** (vectorial + BM25 + RRF)
+y **respuestas con citas** en un contrato JSON. El proyecto compara dos estrategias de chunking con un
+golden dataset y mide el retrieval y la generación por separado.
+
+> Los puntos marcados con **[COMPLETAR]** dependen de datos que solo tenés vos. Revisalos antes de entregar.
+
+## Contenido
+
+1. [Cómo correrlo](#cómo-correrlo)
+2. [Arquitectura](#arquitectura)
+3. [Golden dataset](#golden-dataset)
+4. [Evals: qué se mide y cómo](#evals-qué-se-mide-y-cómo)
+5. [Resultados de retrieval](#resultados-de-retrieval)
+6. [Comparación de chunking y decisión](#comparación-de-chunking-y-decisión)
+7. [Resultados de generación](#resultados-de-generación)
+8. [El juez LLM: un defecto encontrado y corregido](#el-juez-llm-un-defecto-encontrado-y-corregido)
+9. [Rechazo honesto (bonus)](#rechazo-honesto-bonus)
+10. [Limitaciones](#limitaciones)
+11. [Uso de IA en el proyecto](#uso-de-ia-en-el-proyecto)
+
+## Cómo correrlo
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env                                    # completar OPENAI_API_KEY y LLM_MODEL
+
+python -m ingest.ingest --strategy seccion              # indexa en la colección nubbix_seccion
+python -m ingest.ingest --strategy fijo                 # indexa en la colección nubbix_fijo
 
-Los gastos operativos, viajes corporativos o comidas con clientes pueden ser reembolsados cumpliendo las siguientes condiciones:
-- Todos los comprobantes deben ser facturas A o B a nombre de Nubbix S.A.
-- El monto máximo diario permitido para almuerzo/cena corporativa en viajes es de $25,000 ARS.
-- Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes.
-- Reintegros ingresados después del día 25 se procesarán en el ciclo de pagos del mes siguiente.
+python -m src.cli "¿Hasta qué día del mes puedo cargar una rendición de gastos?"
+python -m src.retriever "ExpenseHub" --strategy seccion # imprime vector, léxico e híbrido
+
+python -m evals.validate_dataset                        # la evidencia existe en el corpus
+python -m evals.runner --retrieval-only --modes vector lexical hybrid
+python -m evals.runner --strategies seccion fijo --modes hybrid
+```
+
+Modelos usados en las corridas de generación: `LLM_MODEL=gpt-6-luna`, y el mismo modelo como juez
+(`JUDGE_MODEL` sin definir; el JSON de resultados registra `modelo` y `juez`).
+Embeddings: OpenAI, 1536 dimensiones. **[COMPLETAR: nombre exacto del modelo de embeddings]**
+
+## Arquitectura
+
+```
+data/corpus/*.md ──► ingest/chunking.py ──► embeddings ──► Chroma (una colección por estrategia)
+                                                              │
+pregunta ──► src/retriever.py ──► vectorial (top-20) ─┐
+                                 BM25 en memoria      ├─► RRF (k=60) ──► top_k chunks
+                                                      ┘
+top_k chunks ──► src/generator.py (prompt en prompts/generation.yaml) ──► JSON
+{user_question, system_answer, chunks_related}
+```
+
+**Chunking** (`ingest/chunking.py`), dos estrategias sobre el mismo corpus:
+
+- `seccion`: un chunk por encabezado `##`, con la ruta "Título > Sección" antepuesta. Tope de 350 tokens
+  (nunca se activó: el chunk más largo tiene 168).
+- `fijo`: ventanas de 100 tokens con overlap de 25, sin considerar la estructura del documento.
+
+**Búsqueda híbrida** (`src/retriever.py`, `src/lexical.py`):
+
+- Vectorial: Chroma con coseno, top-20 candidatos.
+- Léxica: BM25 (k1=1.5, b=0.75) en memoria sobre los mismos chunks. Tokeniza en minúsculas, sin tildes,
+  sin stopwords y con plural simple. **No hay stemming real** (ver Limitaciones).
+- Fusión: RRF con k=60, usando solo posiciones, porque el coseno y el puntaje de BM25 no son comparables.
+  Cada resultado trae `vector_rank` y `lexical_rank`.
+- `retrieve(question, strategy, top_k, mode)` acepta `vector`, `lexical` o `hybrid`, para medir los tres.
+- `score` en modo híbrido es el valor RRF (~0.03): no es una similitud interpretable.
+
+**Generación con citas** (`src/generator.py`, `prompts/generation.yaml`):
+
+- Retrieval y generación son funciones independientes, para evaluar cada etapa por separado.
+- El prompt vive en YAML versionado, con `temperature: 0`.
+- `chunks_related` incluye solo los chunks que la respuesta cita **y** que existen en el contexto: una cita
+  inventada se descarta, así nunca se certifica una fuente falsa.
+- Frase fija de abstención: "No encontré esa información en la documentación de Nubbix.", detectable con
+  `is_refusal()` sin necesitar un juez.
+
+## Golden dataset
+
+`evals/dataset.jsonl`: 30 preguntas, 26 con respuesta en el corpus y 4 fuera de la base. 35 piezas de evidencia.
+
+| Tipo | Cantidad | Para qué |
+|---|---|---|
+| directa | 5 | control |
+| sinonimos | 7 | la pregunta no repite las palabras del documento |
+| codigo | 2 | términos exactos (`ExpenseHub`, `#people-avisos`) |
+| hard_negative | 8 | existe una regla parecida que compite (matrimonio vs nacimiento, 90 días de contraseñas vs backups) |
+| cruza_docs | 4 | necesitan chunks de dos documentos (notebook robada, VPN + cena, home office + bono) |
+| fuera_de_base | 4 | rechazo honesto, con vocabulario que sí existe en el corpus |
+
+**Etiquetado por evidencia textual, no por `chunk_id`.** Cada pregunta guarda frases copiadas del documento,
+y un chunk "acierta" si contiene la pieza completa. Así la misma etiqueta sirve para las dos estrategias, y si
+`fijo` parte una regla entre dos chunks, eso cuenta como una falla real. Algunas piezas aceptan alternativas
+textuales (el crédito de capacitación aparece en HR y en Finance).
+
+`python -m evals.validate_dataset` comprueba que toda la evidencia existe en el corpus y cuenta las piezas
+partidas por estrategia:
+
+| Estrategia | Chunks | Piezas de evidencia partidas |
+|---|---|---|
+| seccion | 18 | 0 / 35 |
+| fijo | 30 | 3 / 35 (G-06, G-24, G-26) |
 
---- finance_processes.md_1 | Solicitud de Compras de Insumos y Licencias | 123 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Solicitud de Compras de Insumos y Licencias
+Este resultado no usa embeddings ni LLM: es una propiedad del chunking.
+
+## Evals: qué se mide y cómo
+
+| Etapa | Métricas |
+|---|---|
+| Retrieval (sin LLM) | precision@k, recall@k, hit@k, MRR, recall completo (% de preguntas con toda la evidencia en el top-k), desagregado por tipo |
+| Generación | faithfulness (LLM-as-judge), citas válidas, hechos clave (chequeo determinista por texto) |
+| Rechazo | correcto (preguntas fuera de la base) e indebido (preguntas con respuesta) |
+| Diagnóstico | para cada falla: `retrieval`, `generacion (infiel)`, `generacion (incompleta)` o `rechazo indebido` |
 
-Para compras de software, licencias SaaS o insumos de oficina menores a USD 200, basta con la aprobación del Manager directo.
-Para montos entre USD 200 y USD 2000, se exige aprobación del Manager y del VP del área.
-Toda compra superior a USD 2000 requiere comparativa de al menos 2 presupuestos de proveedores y aprobación del CFO.
+Misma comparación siempre: mismo dataset, mismo `top_k`, mismo modelo. Las respuestas del LLM se cachean en
+`evals/cache/`.
+
+**Cómo leer precision@k.** Con una sola pieza de evidencia en la mayoría de las preguntas, precision@5 tiene un
+techo cercano a 0.2 aunque el sistema funcione perfecto. Se lee junto con recall, hit y MRR.
+
+## Resultados de retrieval
+
+Corridas: `run_20261129_210846.json` (k=5) y `run_20261129_211322.json` (k=3). 26 preguntas con evidencia.
 
---- finance_processes.md_2 | Fechas y Proceso de Cobro de Haberes | 93 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Fechas y Proceso de Cobro de Haberes
+**top_k = 5**
+
+| Estrategia | Modo | prec@5 | recall@5 | hit@5 | MRR | recall completo |
+|---|---|---|---|---|---|---|
+| seccion | vector | 0.254 | 1.000 | 1.000 | 0.981 | 1.000 |
+| seccion | lexical | 0.238 | 0.946 | 0.962 | 0.904 | 0.923 |
+| seccion | hybrid | 0.254 | 1.000 | 1.000 | 0.974 | 1.000 |
+| fijo | vector | 0.238 | 0.877 | 0.923 | 0.782 | 0.808 |
+| fijo | lexical | 0.215 | 0.831 | 0.885 | 0.699 | 0.769 |
+| fijo | hybrid | 0.238 | 0.908 | 0.962 | 0.772 | 0.846 |
+
+**top_k = 3**
+
+| Estrategia | Modo | prec@3 | recall@3 | hit@3 | MRR | recall completo |
+|---|---|---|---|---|---|---|
+| seccion | vector | 0.410 | 0.981 | 1.000 | 0.981 | 0.962 |
+| seccion | lexical | 0.397 | 0.946 | 0.962 | 0.904 | 0.923 |
+| seccion | hybrid | 0.423 | 1.000 | 1.000 | 0.974 | 1.000 |
+| fijo | vector | 0.385 | 0.877 | 0.923 | 0.782 | 0.808 |
+| fijo | lexical | 0.333 | 0.804 | 0.885 | 0.699 | 0.731 |
+| fijo | hybrid | 0.372 | 0.862 | 0.923 | 0.763 | 0.808 |
 
-El pago de haberes (sueldos) se efectúa el último día hábil de cada mes calendario mediante transferencia bancaria a la cuenta declarada por el empleado.
-Los recibos de sueldo digitales están disponibles para descarga en el portal de People el primer día hábil del mes posterior.
+### ¿La búsqueda híbrida aporta?
 
---- finance_processes.md_3 | Presupuesto de Capacitación y Reembolsos Educativos | 155 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Presupuesto de Capacitación y Reembolsos Educativos
+Respuesta honesta: **en este corpus, la vectorial sola ya es muy fuerte, y la híbrida no empeora de forma
+consistente y rescata casos puntuales en ambos sentidos.** Las diferencias entre vectorial e híbrida son de una
+sola pregunta (con 26 preguntas, una pregunta mueve ~3.8 puntos), así que no se presentan como una ventaja:
 
-El crédito de capacitación otorgado por People (USD 500 anuales) se rinde cargando la factura del curso o certificación en ExpenseHub, dentro de los 30 días posteriores a la compra.
-Los reembolsos educativos no requieren aprobación del VP si el monto no supera el crédito anual asignado; superado ese monto, se aplica el proceso estándar de Compras de Insumos.
-No se reembolsan cursos que no estén relacionados con la función técnica o profesional del colaborador.
+- `fijo`, k=5: recall 0.877 → 0.908 con híbrida (una pregunta). Con k=3 la híbrida sale levemente peor
+  (0.877 → 0.862), también una pregunta.
+- `seccion`, k=3: recall 0.981 → 1.000 con híbrida (G-24, una pregunta).
+
+Evidencia cualitativa (casos concretos, en `fijo`):
+
+- **G-02**: la vectorial falla y la léxica lo rescata; la híbrida lo trae.
+- **G-11 y G-16**: la léxica falla y la vectorial lo rescata; la híbrida lo trae.
+- **G-23 (notebook robada)**: la léxica pura falla en `seccion`. La pregunta dice "roban" y el documento "robo",
+  y sin stemming no coinciden; la vectorial lo salva y la híbrida también.
+- **G-10**: la léxica pura también falla en `seccion`. No se investigó la causa.
 
---- finance_processes.md_4 | Bonos y Compensación Variable | 135 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Bonos y Compensación Variable
+La léxica pura es la más débil en las dos estrategias; la híbrida la usa como complemento, no como reemplazo.
+
+## Comparación de chunking y decisión
 
-Los bonos por desempeño se calculan de forma semestral en base a objetivos individuales y de equipo, y se liquidan junto con el sueldo de junio y diciembre.
-El bono no está condicionado a la modalidad de trabajo, presencial u home office, siempre que se cumplan los objetivos acordados con el Manager.
-Los aumentos por mérito se revisan una vez al año durante el proceso de Performance Review, coordinado entre People y los Managers de cada área.
+Búsqueda híbrida, mismo dataset, mismo top_k:
+
+| Métrica | seccion (18 chunks) | fijo (30 chunks) |
+|---|---|---|
+| Piezas de evidencia partidas | 0 / 35 | 3 / 35 |
+| recall@3 / @5 | 1.000 / 1.000 | 0.862 / 0.908 |
+| hit@3 / @5 | 1.000 / 1.000 | 0.923 / 0.962 |
+| MRR @3 / @5 | 0.974 / 0.974 | 0.763 / 0.772 |
+| recall completo @3 / @5 | 1.000 / 1.000 | 0.808 / 0.846 |
+| recall en `cruza_docs` @3 / @5 | 1.000 / 1.000 | 0.600 / 0.650 |
+| Tokens por chunk (mín / máx / prom) | 85 / 168 / 130 | 29 / 101 / 95 |
+| Contexto por consulta (k=5), estimado | ~650 tokens | ~475 tokens |
 
---- finance_processes.md_5 | Facturación y Comprobantes Fiscales | 134 tokens ---
-Procesos Financieros y Reintegros - Nubbix > Facturación y Comprobantes Fiscales
+### Decisión: `seccion`
 
-Todas las facturas emitidas por proveedores a Nubbix S.A. deben incluir CUIT, condición frente al IVA y detalle de los ítems facturados.
-Los comprobantes se archivan digitalmente en el Google Drive de Finance durante un mínimo de 10 años, según la normativa impositiva vigente.
-Ante una inconsistencia entre el comprobante y la orden de compra, Finance puede rechazar el reintegro hasta que se regularice la documentación.
+- Mejora el retrieval en todas las métricas y en ambos k.
+- Las fallas de `fijo` (G-06, G-24, G-26) coinciden con las 3 reglas que parte entre dos chunks: son
+  estructurales, y ningún buscador puede traer una regla que no existe entera en un chunk.
+- La diferencia más marcada está en las preguntas que cruzan documentos, que son las que más importan en un
+  asistente interno.
 
---- hr_policies.md_0 | Licencias y Vacaciones | 168 tokens ---
-Políticas de Recursos Humanos - Nubbix > Licencias y Vacaciones
+### Trade-offs
 
-Todos los empleados con más de 6 meses en Nubbix tienen derecho a 14 días corridos de vacaciones anuales. Las solicitudes deben ingresarse en el portal de People con al menos 15 días de anticipación.
-Existen licencias especiales remuneradas:
-- Nacimiento o adopción: 15 días corridos para el progenitor no gestante.
-- Matrimonio: 10 días corridos.
-- Fallecimiento de familiar directo (padres, hijos, cónyuge): 3 días hábiles.
-- Días por estudio: Hasta 10 días al año para exámenes universitarios (máximo 2 días por examen).
-
---- hr_policies.md_1 | Modalidad de Trabajo y Home Office | 140 tokens ---
-Políticas de Recursos Humanos - Nubbix > Modalidad de Trabajo y Home Office
-
-Nubbix opera bajo un esquema híbrido flexible. Cada equipo define sus días presenciales (mínimo 2 días por mes en oficina).
-El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS y se liquida automáticamente en el recibo de sueldo de cada mes.
-Para trabajar en forma remota desde fuera del país de residencia por más de 14 días consecutivos, se requiere aprobación expresa del Manager y la Gerencia de People.
-
---- hr_policies.md_2 | Licencias por Enfermedad y Ausentismo | 157 tokens ---
-Políticas de Recursos Humanos - Nubbix > Licencias por Enfermedad y Ausentismo
-
-Ante una enfermedad o accidente, el empleado debe avisar a su Manager y a People antes de las 10 AM del día de la ausencia, utilizando el canal de Slack #people-avisos.
-Las ausencias de hasta 3 días corridos se justifican cargando una declaración jurada en el portal de People.
-Las ausencias de 4 días o más requieren certificado médico digitalizado, adjuntado dentro de las 48 horas de la reincorporación.
-Nubbix no descuenta haberes por licencias médicas debidamente justificadas dentro de los plazos establecidos.
-
---- hr_policies.md_3 | Cumpleaños y Reconocimientos | 128 tokens ---
-Políticas de Recursos Humanos - Nubbix > Cumpleaños y Reconocimientos
-
-El día de cumpleaños del colaborador es medio día libre, a coordinar previamente con el Manager directo según la carga de trabajo del equipo.
-Adicionalmente, People envía un bono de regalo de $20,000 ARS canjeable en la plataforma de beneficios corporativos.
-Los aniversarios laborales (cumplidos 1, 3 y 5 años en la empresa) se reconocen públicamente en el canal de Slack #nubbix-family.
-
---- hr_policies.md_4 | Feriados y Días No Laborables | 115 tokens ---
-Políticas de Recursos Humanos - Nubbix > Feriados y Días No Laborables
-
-Nubbix respeta el calendario de feriados nacionales vigente en el país de residencia de cada colaborador.
-Si un feriado nacional coincide con un día de home office, el colaborador no debe recuperar horas ni compensar el día.
-Los feriados puente definidos por el Gobierno se toman como día no laborable únicamente si el equipo lo aprueba con al menos 5 días de anticipación.
-
---- hr_policies.md_5 | Beneficios | 85 tokens ---
-Políticas de Recursos Humanos - Nubbix > Beneficios
-
-- Medicina prepaga: Cubierta al 100% para el empleado y 50% para grupo familiar directo.
-- Crédito de capacitación: USD 500 anuales reembolsables para cursos, certificaciones y libros de tecnología. La rendición del gasto se gestiona con el equipo de Finance.
-
---- it_manual.md_0 | Solicitud de Accesos y Permisos | 110 tokens ---
-Manual de IT y Seguridad - Nubbix > Solicitud de Accesos y Permisos
-
-Los accesos a sistemas (GitHub, AWS, VPN, GCP, Jira) deben solicitarse mediante ticket en la mesa de ayuda de IT.
-El tiempo estándar de resolución para permisos de lectura es de 4 horas hábiles. Accesos con permisos de Administrador o Producción requieren doble aprobación: el Tech Lead del equipo y el CISO de Nubbix.
-
---- it_manual.md_1 | Equipos de Trabajo y Hardware | 145 tokens ---
-Manual de IT y Seguridad - Nubbix > Equipos de Trabajo y Hardware
-
-A cada nuevo integrante se le asigna una MacBook Pro M2/M3 o un Dell XPS de gama alta con 32GB RAM.
-La renovación de equipos de cómputo se realiza cada 3 años.
-En caso de pérdida, robo o daño grave del equipo corporativo, el colaborador debe:
-1. Notificar inmediatamente al canal de Slack #it-ops y enviar un email a it@nubbix.com.
-2. Presentar la denuncia policial correspondiente dentro de las 48 horas en caso de robo fuera del domicilio.
-
---- it_manual.md_2 | Políticas de Contraseñas y MFA | 103 tokens ---
-Manual de IT y Seguridad - Nubbix > Políticas de Contraseñas y MFA
-
-Todos los colaboradores deben activar Autenticación de Dos Factores (MFA) vía aplicación Google Authenticator o 1Password en todas las cuentas corporativas.
-Las contraseñas de Google Workspace expiran cada 90 días y deben poseer un mínimo de 16 caracteres.
-Está estrictamente prohibido compartir credenciales corporativas a través de Slack o correo electrónico.
-
---- it_manual.md_3 | Seguridad de Datos y Backups | 118 tokens ---
-Manual de IT y Seguridad - Nubbix > Seguridad de Datos y Backups
-
-Toda la información sensible de clientes debe almacenarse exclusivamente en Google Drive corporativo o en los buckets de AWS autorizados por IT, nunca en discos locales sin cifrar.
-Los backups de las bases de datos productivas se ejecutan de forma automática cada 6 horas y se retienen por 90 días.
-El uso de la VPN corporativa es obligatorio al conectarse desde redes Wi-Fi públicas, como aeropuertos, cafés u hoteles.
-
---- it_manual.md_4 | Soporte Técnico y Mesa de Ayuda | 148 tokens ---
-Manual de IT y Seguridad - Nubbix > Soporte Técnico y Mesa de Ayuda
-
-Los incidentes técnicos (fallas de hardware, errores de acceso, problemas de conectividad) se reportan por el canal de Slack #it-help o mediante ticket en la mesa de ayuda.
-El SLA de primera respuesta es de 2 horas hábiles para incidentes críticos y de 24 horas hábiles para consultas generales.
-Si el incidente ocurre durante un viaje de trabajo, el colaborador puede solicitar un equipo de reemplazo temporal coordinando con IT y, de corresponder, gestionar el reintegro de los gastos asociados con Finance.
-
---- it_manual.md_5 | Offboarding y Baja de Colaboradores | 127 tokens ---
-Manual de IT y Seguridad - Nubbix > Offboarding y Baja de Colaboradores
-
-Cuando un colaborador deja Nubbix, IT desactiva todos sus accesos (GitHub, AWS, VPN, Google Workspace) dentro de las 24 horas de notificada la baja por People.
-El equipo asignado (MacBook o Dell XPS) debe devolverse a la oficina central o a un punto de retiro coordinado con IT antes del último día hábil.
-Las credenciales y tokens de API personales deben rotarse o revocarse como parte del checklist de baja.
-
-TOTAL: 18 chunks | min 85 | max 168 | prom 130
-
---- finance_processes.md_0 | (encabezado) | 100 tokens ---
-# Procesos Financieros y Reintegros - Nubbix
-
-## Reintegro de Gastos y Viáticos
-Los gastos operativos, viajes corporativos o comidas con clientes pueden ser reembolsados cumpliendo las siguientes condiciones:
-- Todos los comprobantes deben ser facturas A o B a nombre de Nubbix S.A.
-- El monto máximo diario permitido para almuerzo/cena corporativa en viajes
-
---- finance_processes.md_1 | Reintegro de Gastos y Viáticos | 100 tokens ---
-ubbix S.A.
-- El monto máximo diario permitido para almuerzo/cena corporativa en viajes es de $25,000 ARS.
-- Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes.
-- Reintegros ingresados después del día 25 se procesarán en el ciclo de pagos del mes siguiente.
-
-## Solicitud de Compras de Insumos y Licencias
-Para compras de
-
---- finance_processes.md_2 | Reintegro de Gastos y Viáticos | 100 tokens ---
-de pagos del mes siguiente.
-
-## Solicitud de Compras de Insumos y Licencias
-Para compras de software, licencias SaaS o insumos de oficina menores a USD 200, basta con la aprobación del Manager directo.
-Para montos entre USD 200 y USD 2000, se exige aprobación del Manager y del VP del área.
-Toda compra superior a USD 2000 requiere comparativa de al menos
-
---- finance_processes.md_3 | Solicitud de Compras de Insumos y Licencias | 100 tokens ---
-ación del Manager y del VP del área.
-Toda compra superior a USD 2000 requiere comparativa de al menos 2 presupuestos de proveedores y aprobación del CFO.
-
-## Fechas y Proceso de Cobro de Haberes
-El pago de haberes (sueldos) se efectúa el último día hábil de cada mes calendario mediante transferencia bancaria a la cuenta declarada por el empleado.
-Los recibos de sueldo digitales están disponibles para
-
---- finance_processes.md_4 | Fechas y Proceso de Cobro de Haberes | 101 tokens ---
-mediante transferencia bancaria a la cuenta declarada por el empleado.
-Los recibos de sueldo digitales están disponibles para descarga en el portal de People el primer día hábil del mes posterior.
-
-## Presupuesto de Capacitación y Reembolsos Educativos
-El crédito de capacitación otorgado por People (USD 500 anuales) se rinde cargando la factura del curso o certificación en ExpenseHub, dentro de los 30 días posteriores
-
---- finance_processes.md_5 | Presupuesto de Capacitación y Reembolsos Educativos | 100 tokens ---
-) se rinde cargando la factura del curso o certificación en ExpenseHub, dentro de los 30 días posteriores a la compra.
-Los reembolsos educativos no requieren aprobación del VP si el monto no supera el crédito anual asignado; superado ese monto, se aplica el proceso estándar de Compras de Insumos.
-No se reembolsan cursos que no estén relacionados con la función técnica o
-
---- finance_processes.md_6 | Presupuesto de Capacitación y Reembolsos Educativos | 100 tokens ---
-pras de Insumos.
-No se reembolsan cursos que no estén relacionados con la función técnica o profesional del colaborador.
-
-## Bonos y Compensación Variable
-Los bonos por desempeño se calculan de forma semestral en base a objetivos individuales y de equipo, y se liquidan junto con el sueldo de junio y diciembre.
-El bono no está condicionado a la modalidad de trabajo, presencial u
-
---- finance_processes.md_7 | Bonos y Compensación Variable | 100 tokens ---
-de junio y diciembre.
-El bono no está condicionado a la modalidad de trabajo, presencial u home office, siempre que se cumplan los objetivos acordados con el Manager.
-Los aumentos por mérito se revisan una vez al año durante el proceso de Performance Review, coordinado entre People y los Managers de cada área.
-
-## Facturación y Comprobantes Fiscales
-Todas las facturas emitidas por proveedores a Nubb
-
---- finance_processes.md_8 | Facturación y Comprobantes Fiscales | 100 tokens ---
-Facturación y Comprobantes Fiscales
-Todas las facturas emitidas por proveedores a Nubbix S.A. deben incluir CUIT, condición frente al IVA y detalle de los ítems facturados.
-Los comprobantes se archivan digitalmente en el Google Drive de Finance durante un mínimo de 10 años, según la normativa impositiva vigente.
-Ante una inconsistencia entre el comprobante y la orden de compra, Finance
-
---- finance_processes.md_9 | Facturación y Comprobantes Fiscales | 42 tokens ---
-la normativa impositiva vigente.
-Ante una inconsistencia entre el comprobante y la orden de compra, Finance puede rechazar el reintegro hasta que se regularice la documentación.
-
---- hr_policies.md_0 | (encabezado) | 100 tokens ---
-# Políticas de Recursos Humanos - Nubbix
-
-## Licencias y Vacaciones
-Todos los empleados con más de 6 meses en Nubbix tienen derecho a 14 días corridos de vacaciones anuales. Las solicitudes deben ingresarse en el portal de People con al menos 15 días de anticipación.
-Existen licencias especiales remuneradas:
-- Nacimiento o adopción: 15 días corridos para el progenitor no gestante
-
---- hr_policies.md_1 | Licencias y Vacaciones | 100 tokens ---
-iales remuneradas:
-- Nacimiento o adopción: 15 días corridos para el progenitor no gestante.
-- Matrimonio: 10 días corridos.
-- Fallecimiento de familiar directo (padres, hijos, cónyuge): 3 días hábiles.
-- Días por estudio: Hasta 10 días al año para exámenes universitarios (máximo 2 días por examen).
-
-## Modalidad de Tr
-
---- hr_policies.md_2 | Licencias y Vacaciones | 101 tokens ---
-año para exámenes universitarios (máximo 2 días por examen).
-
-## Modalidad de Trabajo y Home Office
-Nubbix opera bajo un esquema híbrido flexible. Cada equipo define sus días presenciales (mínimo 2 días por mes en oficina).
-El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS y se liquida automáticamente en el rec
-
---- hr_policies.md_3 | Modalidad de Trabajo y Home Office | 101 tokens ---
-conectividad e insumos de Home Office es de $45,000 ARS y se liquida automáticamente en el recibo de sueldo de cada mes.
-Para trabajar en forma remota desde fuera del país de residencia por más de 14 días consecutivos, se requiere aprobación expresa del Manager y la Gerencia de People.
-
-## Licencias por Enfermedad y Ausentismo
-Ante una enfermedad o accidente, el empleado debe avisar
-
---- hr_policies.md_4 | Licencias por Enfermedad y Ausentismo | 100 tokens ---
-encias por Enfermedad y Ausentismo
-Ante una enfermedad o accidente, el empleado debe avisar a su Manager y a People antes de las 10 AM del día de la ausencia, utilizando el canal de Slack #people-avisos.
-Las ausencias de hasta 3 días corridos se justifican cargando una declaración jurada en el portal de People.
-Las ausencias de 4 días o más requieren certificado médico digitalizado, adj
-
---- hr_policies.md_5 | Licencias por Enfermedad y Ausentismo | 100 tokens ---
-en el portal de People.
-Las ausencias de 4 días o más requieren certificado médico digitalizado, adjuntado dentro de las 48 horas de la reincorporación.
-Nubbix no descuenta haberes por licencias médicas debidamente justificadas dentro de los plazos establecidos.
-
-## Cumpleaños y Reconocimientos
-El día de cumpleaños del colaborador es medio día libre, a coordinar previamente con
-
---- hr_policies.md_6 | Cumpleaños y Reconocimientos | 100 tokens ---
-ocimientos
-El día de cumpleaños del colaborador es medio día libre, a coordinar previamente con el Manager directo según la carga de trabajo del equipo.
-Adicionalmente, People envía un bono de regalo de $20,000 ARS canjeable en la plataforma de beneficios corporativos.
-Los aniversarios laborales (cumplidos 1, 3 y 5 años en la empresa) se reconocen públicamente en el
-
---- hr_policies.md_7 | Cumpleaños y Reconocimientos | 100 tokens ---
-(cumplidos 1, 3 y 5 años en la empresa) se reconocen públicamente en el canal de Slack #nubbix-family.
-
-## Feriados y Días No Laborables
-Nubbix respeta el calendario de feriados nacionales vigente en el país de residencia de cada colaborador.
-Si un feriado nacional coincide con un día de home office, el colaborador no debe recuperar horas ni compensar el día.
-Los
-
---- hr_policies.md_8 | Feriados y Días No Laborables | 100 tokens ---
-iado nacional coincide con un día de home office, el colaborador no debe recuperar horas ni compensar el día.
-Los feriados puente definidos por el Gobierno se toman como día no laborable únicamente si el equipo lo aprueba con al menos 5 días de anticipación.
-
-## Beneficios
-- Medicina prepaga: Cubierta al 100% para el empleado y 50% para grupo familiar directo.
-- Crédito de capacitación:
-
---- hr_policies.md_9 | Beneficios | 60 tokens ---
-al 100% para el empleado y 50% para grupo familiar directo.
-- Crédito de capacitación: USD 500 anuales reembolsables para cursos, certificaciones y libros de tecnología. La rendición del gasto se gestiona con el equipo de Finance.
-
---- it_manual.md_0 | (encabezado) | 100 tokens ---
-# Manual de IT y Seguridad - Nubbix
-
-## Solicitud de Accesos y Permisos
-Los accesos a sistemas (GitHub, AWS, VPN, GCP, Jira) deben solicitarse mediante ticket en la mesa de ayuda de IT.
-El tiempo estándar de resolución para permisos de lectura es de 4 horas hábiles. Accesos con permisos de Administrador o Producción requieren doble aprobación: el Tech
-
---- it_manual.md_1 | Solicitud de Accesos y Permisos | 100 tokens ---
-biles. Accesos con permisos de Administrador o Producción requieren doble aprobación: el Tech Lead del equipo y el CISO de Nubbix.
-
-## Equipos de Trabajo y Hardware
-A cada nuevo integrante se le asigna una MacBook Pro M2/M3 o un Dell XPS de gama alta con 32GB RAM.
-La renovación de equipos de cómputo se realiza cada 3 años.
-En caso de pérdida
-
---- it_manual.md_2 | Equipos de Trabajo y Hardware | 100 tokens ---
-RAM.
-La renovación de equipos de cómputo se realiza cada 3 años.
-En caso de pérdida, robo o daño grave del equipo corporativo, el colaborador debe:
-1. Notificar inmediatamente al canal de Slack #it-ops y enviar un email a it@nubbix.com.
-2. Presentar la denuncia policial correspondiente dentro de las 48 horas en caso de robo fuera del domicilio.
-
-## Polít
-
---- it_manual.md_3 | Equipos de Trabajo y Hardware | 100 tokens ---
-denuncia policial correspondiente dentro de las 48 horas en caso de robo fuera del domicilio.
-
-## Políticas de Contraseñas y MFA
-Todos los colaboradores deben activar Autenticación de Dos Factores (MFA) vía aplicación Google Authenticator o 1Password en todas las cuentas corporativas.
-Las contraseñas de Google Workspace expiran cada 90 días y deben poseer un mínimo de 16 caracteres.
-Está estrictamente prohib
-
---- it_manual.md_4 | Políticas de Contraseñas y MFA | 100 tokens ---
-Google Workspace expiran cada 90 días y deben poseer un mínimo de 16 caracteres.
-Está estrictamente prohibido compartir credenciales corporativas a través de Slack o correo electrónico.
-
-## Seguridad de Datos y Backups
-Toda la información sensible de clientes debe almacenarse exclusivamente en Google Drive corporativo o en los buckets de AWS autorizados por IT, nunca en discos locales sin cifrar.
-Los backups de las bases de datos productivas se ejecutan de forma
-
---- it_manual.md_5 | Seguridad de Datos y Backups | 100 tokens ---
-IT, nunca en discos locales sin cifrar.
-Los backups de las bases de datos productivas se ejecutan de forma automática cada 6 horas y se retienen por 90 días.
-El uso de la VPN corporativa es obligatorio al conectarse desde redes Wi-Fi públicas, como aeropuertos, cafés u hoteles.
-
-## Soporte Técnico y Mesa de Ayuda
-Los incidentes técnicos (fallas de hardware, errores de acceso
-
---- it_manual.md_6 | Soporte Técnico y Mesa de Ayuda | 100 tokens ---
-porte Técnico y Mesa de Ayuda
-Los incidentes técnicos (fallas de hardware, errores de acceso, problemas de conectividad) se reportan por el canal de Slack #it-help o mediante ticket en la mesa de ayuda.
-El SLA de primera respuesta es de 2 horas hábiles para incidentes críticos y de 24 horas hábiles para consultas generales.
-Si el incidente ocurre durante un viaje de trabajo, el colabor
-
---- it_manual.md_7 | Soporte Técnico y Mesa de Ayuda | 101 tokens ---
-horas hábiles para consultas generales.
-Si el incidente ocurre durante un viaje de trabajo, el colaborador puede solicitar un equipo de reemplazo temporal coordinando con IT y, de corresponder, gestionar el reintegro de los gastos asociados con Finance.
-
-## Offboarding y Baja de Colaboradores
-Cuando un colaborador deja Nubbix, IT desactiva todos sus accesos (GitHub, AWS, VPN, Google Workspace)
-
---- it_manual.md_8 | Offboarding y Baja de Colaboradores | 101 tokens ---
-colaborador deja Nubbix, IT desactiva todos sus accesos (GitHub, AWS, VPN, Google Workspace) dentro de las 24 horas de notificada la baja por People.
-El equipo asignado (MacBook o Dell XPS) debe devolverse a la oficina central o a un punto de retiro coordinado con IT antes del último día hábil.
-Las credenciales y tokens de API personales deben rotarse o revocarse como parte del checklist
-
---- it_manual.md_9 | Offboarding y Baja de Colaboradores | 29 tokens ---
-día hábil.
-Las credenciales y tokens de API personales deben rotarse o revocarse como parte del checklist de baja.
-
-TOTAL: 30 chunks | min 29 | max 101 | prom 95
-(.venv) 
-
-
-Modelo	text-embedding-3-small	 OPENAI
-
-Embeddings detrás de una sola interfaz (embeddings.py): ingesta y consulta usan el mismo módulo, o sea el mismo modelo. Se elige por variable de entorno.
-
-Chroma: métrica coseno explícita, embedding_function=None y una colección por estrategia (nubbix_seccion y nubbix_fijo).
-
-El índice recuerda su modelo: se guarda en los metadatos de la colección. Si consultás con otro modelo, get_collection tira un error claro en vez de devolver resultados basura sin avisar.
-La ingesta reconstruye la colección de cero cada vez, así es reproducible y no quedan chunks viejos.
-
-$ python -m ingest.ingest --strategy seccion
-[1/3] 18 chunks con la estrategia 'seccion'
-[2/3] embeddings generados: 18 x 1536 dimensiones
-[3/3] indexado en la colección 'nubbix_seccion' (18 registros) en 3.7s
-
-Prueba de humo: ¿Cuánta plata me dan por mes para pagar internet en casa?
-  0.455  hr_policies.md_1  (Modalidad de Trabajo y Home Office)
-  0.356  finance_processes.md_2  (Fechas y Proceso de Cobro de Haberes)
-  0.329  hr_policies.md_5  (Beneficios)
-(.venv) 
-
-$ python -m ingest.ingest --strategy fijo
-[1/3] 30 chunks con la estrategia 'fijo'
-[2/3] embeddings generados: 30 x 1536 dimensiones
-[3/3] indexado en la colección 'nubbix_fijo' (30 registros) en 3.1s
-
-Prueba de humo: ¿Cuánta plata me dan por mes para pagar internet en casa?
-  0.481  hr_policies.md_2  (Licencias y Vacaciones)
-  0.417  hr_policies.md_3  (Modalidad de Trabajo y Home Office)
-  0.361  hr_policies.md_9  (Beneficios)
-(.venv) 
-
-
-Conclusiones:
-
-seccion acierta limpio: hr_policies.md_1 (Home Office) sale primero con 0.455, y el siguiente queda bastante abajo (0.356).
-
-fijo también la trae, pero con un margen más chico (0.481 vs 0.417), y la primera etiqueta dice "Licencias y Vacaciones". Esa etiqueta es la sección donde empieza la ventana, no donde está el dato, así que ese chunk probablemente cruza al encabezado de Home Office.
-Los distractores ya aparecen solos: "Cobro de Haberes" y "Beneficios" compiten por ser plata mensual.
-
-bm25+vectorial+rrf
-
-Vectorial: Chroma, coseno, top-20 candidatos.
-
-Léxica: BM25 (k1=1.5, b=0.75) en memoria, construida sobre los mismos chunks que están en Chroma. Tokeniza en minúsculas, sin tildes, sin stopwords y con plural simple. Los montos como 45.000 quedan como un solo token.
-
-Fusión: RRF con k=60. Usa solo posiciones, porque el coseno y el puntaje de BM25 no son comparables.
-
-retrieve(question, strategy, top_k, mode) acepta mode="vector" | "lexical" | "hybrid".
-
-No hay stemming real. La consulta "rendición" se tokeniza como rendicion, pero el documento dice "rendiciones" y queda como rendicione, así que no matchean. Ahí la vectorial tiene que rescatar.
-
-python -m src.retriever "¿Hasta qué día puedo cargar una rendición de gastos?" --strategy seccion
-
-== vector ==
-  0.4719  finance_processes.md_0     Reintegro de Gastos y Viáticos
-  0.4510  finance_processes.md_5     Facturación y Comprobantes Fiscales
-  0.4397  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes
-  0.4352  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
-  0.3675  finance_processes.md_1     Solicitud de Compras de Insumos y Licencias
-
-== lexical ==
-  4.8589  hr_policies.md_5           Beneficios
-  2.9429  finance_processes.md_0     Reintegro de Gastos y Viáticos
-  1.9949  hr_policies.md_2           Licencias por Enfermedad y Ausentismo
-  1.4994  finance_processes.md_5     Facturación y Comprobantes Fiscales
-  1.3976  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
-
-== hybrid ==
-  0.0325  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #1, lex #2)
-  0.0318  finance_processes.md_5     Facturación y Comprobantes Fiscales  (vec #2, lex #4)
-  0.0310  hr_policies.md_2           Licencias por Enfermedad y Ausentismo  (vec #6, lex #3)
-  0.0306  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes  (vec #3, lex #8)
-  0.0301  hr_policies.md_5           Beneficios  (vec #13, lex #1)
-(.venv) 
-
- python -m src.retriever "¿Qué hago si me roban la notebook en un viaje?" --strategy seccion
-
-== vector ==
-  0.4661  it_manual.md_1             Equipos de Trabajo y Hardware
-  0.4508  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
-  0.3725  it_manual.md_5             Offboarding y Baja de Colaboradores
-  0.3691  it_manual.md_3             Seguridad de Datos y Backups
-  0.3110  it_manual.md_2             Políticas de Contraseñas y MFA
-
-== lexical ==
-  2.5927  finance_processes.md_0     Reintegro de Gastos y Viáticos
-  1.7724  it_manual.md_4             Soporte Técnico y Mesa de Ayuda
-
-== hybrid ==
-  0.0323  it_manual.md_4             Soporte Técnico y Mesa de Ayuda  (vec #2, lex #2)
-  0.0315  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #6, lex #1)
-  0.0164  it_manual.md_1             Equipos de Trabajo y Hardware  (vec #1, lex #None)
-  0.0159  it_manual.md_5             Offboarding y Baja de Colaboradores  (vec #3, lex #None)
-  0.0156  it_manual.md_3             Seguridad de Datos y Backups  (vec #4, lex #None)
-
-   python -m src.retriever "¿Cuánta plata me dan por mes para internet en casa?" --strategy fijo
-
-== vector ==
-  0.4919  hr_policies.md_2           Licencias y Vacaciones
-  0.4246  hr_policies.md_3           Modalidad de Trabajo y Home Office
-  0.3586  hr_policies.md_9           Beneficios
-  0.3420  finance_processes.md_7     Bonos y Compensación Variable
-  0.3343  finance_processes.md_1     Reintegro de Gastos y Viáticos
-
-== lexical ==
-  1.8939  finance_processes.md_1     Reintegro de Gastos y Viáticos
-  1.3093  hr_policies.md_3           Modalidad de Trabajo y Home Office
-  1.2937  finance_processes.md_2     Reintegro de Gastos y Viáticos
-  1.2937  hr_policies.md_2           Licencias y Vacaciones
-  1.2785  finance_processes.md_4     Fechas y Proceso de Cobro de Haberes
-
-== hybrid ==
-  0.0323  hr_policies.md_3           Modalidad de Trabajo y Home Office  (vec #2, lex #2)
-  0.0320  hr_policies.md_2           Licencias y Vacaciones  (vec #1, lex #4)
-  0.0318  finance_processes.md_1     Reintegro de Gastos y Viáticos  (vec #5, lex #1)
-  0.0308  finance_processes.md_2     Reintegro de Gastos y Viáticos  (vec #7, lex #3)
-  0.0301  finance_processes.md_4     Fechas y Proceso de Cobro de Haberes  (vec #8, lex #5)
-(.venv)
-
-$ python -m src.retriever "ExpenseHub" --strategy seccion
-
-== vector ==
-  0.3418  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
-  0.3259  finance_processes.md_0     Reintegro de Gastos y Viáticos
-  0.2713  finance_processes.md_5     Facturación y Comprobantes Fiscales
-  0.2699  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes
-  0.2557  hr_policies.md_5           Beneficios
-
-== lexical ==
-  1.8509  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos
-  1.7875  finance_processes.md_0     Reintegro de Gastos y Viáticos
-
-== hybrid ==
-  0.0328  finance_processes.md_3     Presupuesto de Capacitación y Reembolsos Educativos  (vec #1, lex #1)
-  0.0323  finance_processes.md_0     Reintegro de Gastos y Viáticos  (vec #2, lex #2)
-  0.0159  finance_processes.md_5     Facturación y Comprobantes Fiscales  (vec #3, lex #None)
-  0.0156  finance_processes.md_2     Fechas y Proceso de Cobro de Haberes  (vec #4, lex #None)
-  0.0154  hr_policies.md_5           Beneficios  (vec #5, lex #None)
-(.venv)
-
-Generacion con citas
-
-Retrieval y generación separados: retrieve() y generate_answer() son funciones independientes.
-
-chunks_related solo incluye los chunks que la respuesta cita y que existen en el contexto. Una cita inventada se descarta, y así nunca se "certifica" una fuente falsa.
-
-Prompt versionado en YAML, con reglas explícitas: usar solo los fragmentos, citar [id] exacto, combinar fragmentos de documentos distintos y aclarar si solo se responde una parte.
-
-Rechazo honesto ya incluido (bonus): el prompt define una frase fija de abstención ("No encontré esa información en la documentación de Nubbix."), así se detecta automáticamente con is_refusal() sin necesitar un juez.
-score es el puntaje del retrieval. En modo híbrido es el RRF (valores ~0.03), no una similitud interpretable.
-
- python -m src.cli "¿Hasta qué día del mes puedo cargar una rendición de gastos?"
-{
-  "user_question": "¿Hasta qué día del mes puedo cargar una rendición de gastos?",
-  "system_answer": "Podés cargarla hasta antes del día 25 de cada mes en ExpenseHub. [finance_processes.md_0]",
-  "chunks_related": [
-    {
-      "chunk_id": "finance_processes.md_0",
-      "source": "finance_processes.md",
-      "content": "Procesos Financieros y Reintegros - Nubbix > Reintegro de Gastos y Viáticos\n\nLos gastos operativos, viajes corporativos o comidas con clientes pueden ser reembolsados cumpliendo las siguientes condiciones:\n- Todos los comprobantes deben ser facturas A o B a nombre de Nubbix S.A.\n- El monto máximo diario permitido para almuerzo/cena corporativa en viajes es de $25,000 ARS.\n- Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes.\n- Reintegros ingresados después del día 25 se procesarán en el ciclo de pagos del mes siguiente.",
-      "score": 0.0325
-    }
-  ]
-}
-(.venv)
-
-python -m src.cli "Si me roban la notebook durante un viaje de trabajo, ¿qué tengo que hacer y puedo pedir reintegro?"
-{
-  "user_question": "Si me roban la notebook durante un viaje de trabajo, ¿qué tengo que hacer y puedo pedir reintegro?",
-  "system_answer": "Notificá inmediatamente el robo en Slack **#it-ops** y por email a **it@nubbix.com**; si ocurrió fuera de tu domicilio, presentá la denuncia policial dentro de las 48 horas. [it_manual.md_1]\n\nDurante un viaje de trabajo, podés coordinar con IT un equipo de reemplazo temporal y gestionar con Finance el reintegro de los gastos asociados, si corresponde. [it_manual.md_4]",
-  "chunks_related": [
-    {
-      "chunk_id": "it_manual.md_4",
-      "source": "it_manual.md",
-      "content": "Manual de IT y Seguridad - Nubbix > Soporte Técnico y Mesa de Ayuda\n\nLos incidentes técnicos (fallas de hardware, errores de acceso, problemas de conectividad) se reportan por el canal de Slack #it-help o mediante ticket en la mesa de ayuda.\nEl SLA de primera respuesta es de 2 horas hábiles para incidentes críticos y de 24 horas hábiles para consultas generales.\nSi el incidente ocurre durante un viaje de trabajo, el colaborador puede solicitar un equipo de reemplazo temporal coordinando con IT y, de corresponder, gestionar el reintegro de los gastos asociados con Finance.",
-      "score": 0.0328
-    },
-    {
-      "chunk_id": "it_manual.md_1",
-      "source": "it_manual.md",
-      "content": "Manual de IT y Seguridad - Nubbix > Equipos de Trabajo y Hardware\n\nA cada nuevo integrante se le asigna una MacBook Pro M2/M3 o un Dell XPS de gama alta con 32GB RAM.\nLa renovación de equipos de cómputo se realiza cada 3 años.\nEn caso de pérdida, robo o daño grave del equipo corporativo, el colaborador debe:\n1. Notificar inmediatamente al canal de Slack #it-ops y enviar un email a it@nubbix.com.\n2. Presentar la denuncia policial correspondiente dentro de las 48 horas en caso de robo fuera del domicilio.",
-      "score": 0.0311
-    }
-  ]
-}
-(.venv) 
-
-$ python -m src.cli "¿Nubbix tiene estacionamiento para empleados en la oficina?"
-{
-  "user_question": "¿Nubbix tiene estacionamiento para empleados en la oficina?",
-  "system_answer": "No encontré esa información en la documentación de Nubbix.",
-  "chunks_related": []
-}
-(.venv)
-
-Analisis y conclusion:
-
-El rechazo honesto funciona: frase exacta y chunks_related vacío.
-
-La respuesta de la notebook está bien, pero incompleta: cita solo it_manual.md. Dice "gestionar con Finance el reintegro", pero no explica cómo (facturas A o B, ExpenseHub, antes del día 25). Es una respuesta fiel pero incompleta.
-
-El retrieval estuvo bien. finance_processes.md_0 (el chunk de reintegros) sale 2º en los tres modos, y it_manual.md_1 (robo de equipo) entra al top-5 en el híbrido. La evidencia sí llegó al contexto. Entonces la respuesta incompleta fue una falla de generación: el modelo tuvo el chunk de Finance y no lo usó.
-
-La hibridación se ve en acción: it_manual.md_1 quedó #3 en vectorial pero #8 en léxico. La léxica lo pierde porque la pregunta dice "roban" y el documento "robo", y sin stemming no matchean. El híbrido lo rescata gracias a la vectorial. 
-
-Analisis Dataset
-
- python -m evals.validate_dataset
-30 preguntas | por tipo: {'directa': 5, 'sinonimos': 7, 'codigo': 2, 'hard_negative': 8, 'cruza_docs': 4, 'fuera_de_base': 4}
-35 piezas de evidencia
-
-[seccion] 18 chunks | piezas partidas o sin cubrir: 0/35
-[fijo] 30 chunks | piezas partidas o sin cubrir: 3/35
-    G-06: El estipendio mensual para conectividad e insumos de Home Of...
-    G-24: El crédito de capacitación otorgado por People (USD 500 anua...
-    G-26: El estipendio mensual para conectividad e insumos de Home Of...
-
-Dataset válido: toda la evidencia existe en el corpus.
-
-
-Conclusion: fijo parte 3/35 piezas de evidencia (9%); seccion, 0/35
-
+- `seccion` manda ~175 tokens más de contexto por consulta (~37%, estimado a partir de promedios), y sus
+  tamaños son desparejos (85 a 168). Con un modelo chico el costo adicional es marginal frente a la mejora
+  de recall. Verificar precios vigentes antes de poner un monto.
+- `fijo` genera chunks muy cortos (mínimo 29 tokens: un fragmento final que difícilmente se entiende solo) y
+  guarda ~22% más tokens en total por el overlap.
+- El overlap de 25 tokens es menor que las frases que se parten (por ejemplo, la del estipendio de Home Office).
+  Un overlap mayor probablemente las salvaría, a costa de más redundancia. **No se probó** como tercera configuración.
+
+### Matiz: retrieval estricto vs. respuesta final
+
+La métrica de recall exige que la pieza completa esté en **un** chunk. De las 3 piezas partidas de `fijo`, en
+G-06 y G-26 las dos mitades llegaron al top-5 y el LLM las unió: ambas respuestas finales salieron correctas.
+Solo G-24 salió incompleta. Por eso, de punta a punta, la brecha es mucho menor que en retrieval
+(hechos clave 0.987 contra 0.960) y no es concluyente por sí sola. La decisión se apoya en el retrieval y en
+las preguntas que cruzan documentos, no en las respuestas finales.
+
+## Resultados de generación
+
+Híbrida, top_k=5, `gpt-6-luna` generando y juzgando. Mismas respuestas en las dos versiones del juez
+(vienen de caché), por lo que la comparación v1 contra v2 aísla el cambio del juez.
+
+| | seccion | fijo |
+|---|---|---|
+| hechos clave | 0.987 | 0.960 |
+| citas válidas | 1.000 | 1.000 |
+| faithfulness, juez v1 | 0.888 | 0.903 |
+| faithfulness, juez v2 | 0.981 | 0.995 |
+| rechazo correcto (fuera de la base) | 1.000 | 1.000 |
+| rechazo indebido (con respuesta) | 0.000 | 0.000 |
+
+**Diagnóstico por pregunta (juez v2):**
+
+| | Fallas |
+|---|---|
+| seccion | G-23 (generación incompleta), G-08 (marca del juez, ver abajo) |
+| fijo | G-06, G-23, G-24, G-26, todas de retrieval |
+
+**G-23 (notebook robada) falla por causas distintas según la estrategia**, y es el mejor ejemplo del valor de
+medir cada etapa por separado:
+
+- En `seccion`: el chunk de Finance (`finance_processes.md_0`, con facturas A o B y carga en ExpenseHub antes
+  del día 25) llegó 2º en el ranking, pero el modelo no lo usó: dejó "gestionar con Finance" sin explicar
+  cómo. Falla de **generación** (hechos clave 0.667).
+- En `fijo`: el chunk del robo no llegó al contexto. Falla de **retrieval** (hechos clave 0.333). El modelo
+  cerró con "la documentación no detalla pasos específicos adicionales para un robo": avisó que le faltaba
+  información en lugar de inventar.
+
+Es una sola pregunta, así que se documenta como falla conocida y no como tendencia. El prompt no se modificó.
+
+## El juez LLM: un defecto encontrado y corregido
+
+La primera versión del juez (`prompts/judge_v1.yaml`) recibía solo contexto y respuesta, sin ver la pregunta.
+Marcó como infieles 7 respuestas (4 en `seccion`, 3 en `fijo`).
+
+**Revisión manual.** Se leyeron las respuestas contra el corpus y el dataset. En 6 de las 7 marcas el dato de la
+respuesta era correcto y estaba en el contexto; lo que faltaba era un calificador que la pregunta daba por
+sobreentendido:
+
+| Caso | Qué pasaba |
+|---|---|
+| G-03 (ambas) | "4 horas hábiles" aplica a *permisos de lectura*; la respuesta no lo decía |
+| G-21 (seccion) | la respuesta no mencionaba el monto, y la regla tiene tres tramos (<200, 200-2000, >2000) |
+| G-17 (ambas) | faltaba la condición "4 días o más" |
+| G-05 (fijo) | respuesta elíptica ("deben aprobarlo"); la misma respuesta en `seccion` pasaba |
+| G-08 (seccion) | inferencia no literal (ver abajo) |
+
+Ninguna era una alucinación de datos. **[COMPLETAR: confirmá con tu propia lectura del corpus G-03, G-17 y
+G-21, y anotá cuántas revisaste vos.]**
+
+**Corrección.** `prompts/judge.yaml` v2 le da la pregunta al juez solo para interpretar respuestas cortas, con la
+regla explícita de que lo que dice la pregunta no cuenta como respaldo.
+
+**Control negativo.** Para comprobar que el juez no se volvió permisivo: con el contexto "4 horas hábiles para
+permisos de lectura", la respuesta correcta puntúa 1.0 y la respuesta "5 horas hábiles" puntúa 0.0.
+
+**Resultado.** De 7 marcas quedó 1 (G-08, en `seccion`), y la faithfulness pasó de 0.888 a 0.981 (`seccion`)
+y de 0.903 a 0.995 (`fijo`). Corridas: `run_20261129_212110.json` (juez v1) y `run_20261129_215343.json` (juez v2,
+con el bloque `juez` registrado en el JSON).
+
+**G-08, la marca que queda.** El juez rechaza una afirmación: que se *pueda* trabajar un mes entero desde otro
+país con aprobación. El documento dice que más de 14 días *requiere* aprobación, no que con aprobación se
+pueda. Es una inferencia razonable, pero no literal. La versión de `fijo`, casi idéntica, pasó: es una
+inconsistencia del juez que queda documentada.
+
+**Lectura.** La diferencia de faithfulness entre estrategias (0.981 contra 0.995) es de una pregunta y no se
+interpreta. Los números de generación no cambian la decisión de chunking.
+
+## Rechazo honesto (bonus)
+
+Las 4 preguntas fuera de la base (G-27 a G-30) usan vocabulario que sí existe en el corpus (hotel, celular,
+mudanza), para que el retrieval traiga chunks "parecidos" y el sistema tenga que abstenerse igual.
+Resultado en ambas estrategias: **4 de 4 rechazadas con la frase fija y 0 rechazos indebidos**.
+`chunks_related` queda vacío en esos casos.
+
+## Limitaciones
+
+- **Resolución del dataset.** 26 preguntas con evidencia: una pregunta mueve ~3.8 puntos. Las diferencias de
+  una sola pregunta se consideran ruido y no se usan para concluir.
+- **Efecto techo.** Con 18 chunks, un top-5 cubre el 28% del índice. Por eso se reporta también k=3, siempre con
+  el mismo valor para ambas estrategias.
+- **El dataset es un borrador generado con IA** y revisado por mí (ver "Uso de IA"). Un dataset mal etiquetado
+  invalida las métricas. **[COMPLETAR: cuántas preguntas propias sumaste, si sumaste alguna.]**
+- **Juez LLM.** Es el mismo modelo que genera las respuestas (`gpt-6-luna`), lo que puede sesgarlo a favor de
+  su propio estilo. Además es inconsistente con frases casi idénticas (G-08) y la v1 tenía falsos positivos.
+  La faithfulness se usa como señal de alerta, no para rankear estrategias.
+- **Faithfulness sobre contexto incompleto.** En `fijo`, las respuestas de G-06, G-23, G-24 y G-26 se juzgan
+  sobre un contexto al que le falta evidencia, así que la comparación de faithfulness entre estrategias no
+  es del todo limpia.
+- **Citas válidas solo verifica existencia.** Comprueba que el id citado esté en el contexto, no que ese chunk
+  sostenga la afirmación.
+- **Hechos clave es un chequeo textual**, no semántico, y G-10 no tiene hecho clave definido, por lo que queda
+  fuera de ese promedio.
+- **Sin stemming real en BM25.** "rendición" se tokeniza como `rendicion` y el documento dice "rendiciones"
+  (`rendicione`): no coinciden, y ahí la vectorial tiene que rescatar. La misma causa explica "roban" vs "robo".
+- **Modelo de razonamiento.** `gpt-6-luna` puede ignorar `temperature`, así que dos corridas pueden diferir
+  levemente. Por eso las respuestas se cachean y el modelo no se cambió entre corridas comparables.
+- **Recall estricto.** Cuenta como falla una regla partida aunque las dos mitades lleguen al contexto (ver Matiz).
+- No se implementaron los extras (re-ranking, UI).
+
+## Uso de IA en el proyecto
+
+- **Código y diseño.** El código del pipeline, los scripts de evaluación y los prompts se desarrollaron con
+  asistencia de Claude (Anthropic) en conversación. Probó el flujo con embeddings y LLM simulados; los resultados
+  reales los generé yo corriendo cada paso.
+- **Golden dataset.** El borrador de las 30 preguntas, con evidencia textual y respuesta de referencia, lo generó
+  Claude a partir del contenido de los tres documentos, con estos criterios: tipos de pregunta definidos (directa,
+  sinónimos, código, hard negative, cruza_docs, fuera de la base), evidencia copiada textualmente, y hard
+  negatives con una regla parecida que compita.
+- **Revisión humana del dataset.** **[COMPLETAR: describí qué revisaste, cómo (por ejemplo, pregunta por pregunta
+  contra el corpus) y qué cambiaste.]** Además, `evals/validate_dataset.py` comprueba automáticamente que toda la
+  evidencia existe en el corpus.
+- **Juez v2.** El cambio de prompt lo propuso Claude a partir de mi revisión de los chunks; lo validé con el
+  control negativo y una nueva corrida completa.

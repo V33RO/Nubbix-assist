@@ -7,6 +7,7 @@ Proveedor por variable de entorno (EMBEDDING_PROVIDER):
 Ingesta y consulta usan SIEMPRE este mismo módulo, así que usan el mismo modelo.
 """
 import os
+from functools import lru_cache
 
 import numpy as np
 from dotenv import load_dotenv
@@ -65,5 +66,10 @@ def embed_documents(textos: list[str]) -> np.ndarray:
     return _embed(textos, _PREFIJOS[PROVIDER][0])
 
 
+@lru_cache(maxsize=1024)
+def _embed_query_cached(texto: str) -> tuple:
+    return tuple(_embed([texto], _PREFIJOS[PROVIDER][1])[0].tolist())
+
+
 def embed_query(texto: str) -> list[float]:
-    return _embed([texto], _PREFIJOS[PROVIDER][1])[0].tolist()
+    return list(_embed_query_cached(texto))

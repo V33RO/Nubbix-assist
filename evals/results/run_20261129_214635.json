@@ -1,0 +1,1546 @@
+{
+ "args": {
+  "strategies": [
+   "seccion",
+   "fijo"
+  ],
+  "modes": [
+   "hybrid"
+  ],
+  "top_k": 5,
+  "retrieval_only": false,
+  "no_cache": false,
+  "limit": null
+ },
+ "modelo": "gpt-6-luna",
+ "juez": {
+  "version": 1,
+  "modelo": "gpt-6-luna"
+ },
+ "resultados": [
+  {
+   "strategy": "seccion",
+   "mode": "hybrid",
+   "top_k": 5,
+   "filas": [
+    {
+     "id": "G-01",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_4",
+      "hr_policies.md_2",
+      "it_manual.md_4",
+      "finance_processes.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Debés solicitarlas en el portal de People con al menos 15 días de anticipación. [hr_policies.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-02",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_0",
+      "finance_processes.md_2",
+      "finance_processes.md_5",
+      "hr_policies.md_2",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Podés cargarla en ExpenseHub hasta antes del día 25 de cada mes. [finance_processes.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-03",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_0",
+      "it_manual.md_4",
+      "it_manual.md_5",
+      "it_manual.md_3",
+      "it_manual.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El tiempo estándar de resolución es de 4 horas hábiles. [it_manual.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.0,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-04",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_2",
+      "finance_processes.md_4",
+      "hr_policies.md_1",
+      "it_manual.md_5",
+      "hr_policies.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El sueldo se paga el último día hábil de cada mes calendario, mediante transferencia bancaria a la cuenta declarada por el empleado. [finance_processes.md_2]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-05",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_0",
+      "it_manual.md_5",
+      "it_manual.md_4",
+      "finance_processes.md_1",
+      "it_manual.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Requiere doble aprobación: el Tech Lead del equipo y el CISO de Nubbix. [it_manual.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-06",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_1",
+      "finance_processes.md_2",
+      "finance_processes.md_0",
+      "hr_policies.md_5",
+      "finance_processes.md_4"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS y se liquida automáticamente en el recibo de sueldo de cada mes. [hr_policies.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-07",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_1",
+      "hr_policies.md_1",
+      "finance_processes.md_4",
+      "it_manual.md_3",
+      "finance_processes.md_2"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "La renovación de equipos de cómputo se realiza cada 3 años. [it_manual.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-08",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_1",
+      "hr_policies.md_4",
+      "finance_processes.md_2",
+      "finance_processes.md_0",
+      "it_manual.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sí, siempre que obtengas aprobación expresa de tu Manager y de la Gerencia de People, ya que trabajar desde fuera de tu país de residencia por más de 14 días consecutivos requiere esa aprobación. [hr_policies.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.5,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-09",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_0",
+      "it_manual.md_4",
+      "it_manual.md_5",
+      "hr_policies.md_1",
+      "finance_processes.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El máximo permitido para almuerzos o cenas corporativas durante un viaje es de $25.000 ARS por día; la documentación no especifica un monto fijo de reintegro. [finance_processes.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-10",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_4",
+      "finance_processes.md_2",
+      "hr_policies.md_2",
+      "hr_policies.md_3",
+      "it_manual.md_5"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.3333333333333333,
+     "recall_completo": true,
+     "respuesta": "Nubbix no descuenta haberes por licencias médicas justificadas dentro de los plazos establecidos: hasta 3 días corridos, cargando una declaración jurada en el portal de People; desde 4 días, adjuntando un certificado médico digitalizado dentro de las 48 horas de la reincorporación. [hr_policies.md_2]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": null,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-11",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_5",
+      "it_manual.md_0",
+      "it_manual.md_4",
+      "it_manual.md_1",
+      "hr_policies.md_2"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Al finalizar tu relación laboral, IT desactiva tus accesos a GitHub, AWS, VPN y Google Workspace dentro de las 24 horas de que People notifique la baja. Tus credenciales y tokens de API personales deben rotarse o revocarse como parte del checklist de baja. [it_manual.md_5]\n\nDebés devolver la MacBook o Dell XPS antes de tu último día hábil, en la oficina central o en un punto de retiro coordinado con IT. [it_manual.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-12",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_3",
+      "hr_policies.md_5",
+      "finance_processes.md_4",
+      "hr_policies.md_0",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Tenés un crédito de capacitación de USD 500 anuales reembolsables para cursos, certificaciones y libros de tecnología. [hr_policies.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-13",
+     "tipo": "codigo",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_3",
+      "finance_processes.md_0",
+      "hr_policies.md_5",
+      "hr_policies.md_1",
+      "finance_processes.md_1"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "ExpenseHub se usa para rendir el crédito de capacitación cargando la factura del curso o certificación dentro de los 30 días posteriores a la compra [finance_processes.md_3], y para cargar rendiciones de gastos operativos, viajes corporativos y comidas con clientes antes del día 25 de cada mes [finance_processes.md_0].",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-14",
+     "tipo": "codigo",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_2",
+      "hr_policies.md_3",
+      "it_manual.md_4",
+      "finance_processes.md_2",
+      "it_manual.md_5"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sirve para avisar a tu Manager y a People antes de las 10 AM cuando tengas una ausencia por enfermedad o accidente [hr_policies.md_2].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-15",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_1",
+      "hr_policies.md_2",
+      "hr_policies.md_4",
+      "finance_processes.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Te corresponden 10 días corridos por matrimonio [hr_policies.md_0].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-16",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_2",
+      "hr_policies.md_4",
+      "hr_policies.md_1",
+      "finance_processes.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Te corresponden 15 días corridos de licencia remunerada por nacimiento, si sos el progenitor no gestante. [hr_policies.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-17",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_2",
+      "hr_policies.md_0",
+      "hr_policies.md_4",
+      "it_manual.md_1",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Debés presentar un certificado médico digitalizado y adjuntarlo dentro de las 48 horas de tu reincorporación. Además, tenés que avisar a tu Manager y a People antes de las 10 AM del día de la ausencia por Slack en #people-avisos. [hr_policies.md_2]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.6,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-18",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_4",
+      "it_manual.md_1",
+      "hr_policies.md_2",
+      "it_manual.md_3",
+      "hr_policies.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Reportá el problema técnico en el canal de Slack #it-help. [it_manual.md_4]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-19",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_2",
+      "it_manual.md_3",
+      "it_manual.md_5",
+      "it_manual.md_1",
+      "finance_processes.md_5"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Las contraseñas de Google Workspace vencen cada 90 días. [it_manual.md_2]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-20",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_3",
+      "it_manual.md_0",
+      "finance_processes.md_4",
+      "it_manual.md_5",
+      "it_manual.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Los backups de las bases de datos productivas se retienen por 90 días. [it_manual.md_3]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-21",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_1",
+      "finance_processes.md_3",
+      "hr_policies.md_5",
+      "hr_policies.md_2",
+      "hr_policies.md_0"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "La deben aprobar tu Manager directo y el VP del área. [finance_processes.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.0,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-22",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_4",
+      "finance_processes.md_2",
+      "hr_policies.md_3",
+      "it_manual.md_5",
+      "hr_policies.md_5"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El bono por desempeño se liquida junto con el sueldo de junio o diciembre, según el ciclo semestral [finance_processes.md_4].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-23",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_4",
+      "finance_processes.md_0",
+      "it_manual.md_1",
+      "finance_processes.md_5",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.6,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Notificá inmediatamente el robo en Slack **#it-ops** y enviá un email a **it@nubbix.com**; si ocurrió fuera de tu domicilio, presentá la denuncia policial dentro de las 48 horas. [it_manual.md_1]\n\nPor ser durante un viaje de trabajo, podés coordinar con IT un equipo de reemplazo temporal y, si corresponde, gestionar con Finance el reintegro de los gastos asociados. [it_manual.md_4]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 0.6666666666666666,
+     "faithfulness": 1.0,
+     "diagnostico": "generacion (incompleta/incorrecta)"
+    },
+    {
+     "id": "G-24",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_3",
+      "finance_processes.md_0",
+      "hr_policies.md_5",
+      "finance_processes.md_5",
+      "finance_processes.md_2"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Cargá la factura del curso en ExpenseHub dentro de los 30 días posteriores a la compra. El crédito es de USD 500 anuales y el curso debe estar relacionado con tu función técnica o profesional. [finance_processes.md_3] [hr_policies.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-25",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_0",
+      "it_manual.md_3",
+      "it_manual.md_0",
+      "it_manual.md_5",
+      "finance_processes.md_5"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sí, tenés que usar la VPN al conectarte desde el Wi‑Fi público del aeropuerto. [it_manual.md_3] La cena corporativa durante un viaje tiene un límite de reintegro de $25.000 ARS por día; el comprobante debe ser factura A o B a nombre de Nubbix S.A. [finance_processes.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-26",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_1",
+      "finance_processes.md_4",
+      "hr_policies.md_4",
+      "hr_policies.md_3",
+      "finance_processes.md_2"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sí. El bono no depende de que trabajes presencialmente o desde home office, siempre que cumplas los objetivos acordados con tu Manager [finance_processes.md_4]. Además, te corresponde un estipendio mensual de $45.000 ARS para conectividad e insumos, que se liquida automáticamente en el recibo de sueldo [hr_policies.md_1].",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-27",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_2",
+      "hr_policies.md_4",
+      "hr_policies.md_1",
+      "finance_processes.md_3"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-28",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "finance_processes.md_0",
+      "finance_processes.md_5",
+      "hr_policies.md_5",
+      "finance_processes.md_3",
+      "it_manual.md_4"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-29",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "it_manual.md_1",
+      "hr_policies.md_3",
+      "it_manual.md_3",
+      "finance_processes.md_0",
+      "it_manual.md_4"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-30",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "finance_processes.md_5",
+      "hr_policies.md_3",
+      "finance_processes.md_0",
+      "it_manual.md_5",
+      "hr_policies.md_5"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    }
+   ],
+   "resumen": {
+    "n_con_evidencia": 26,
+    "n_fuera_de_base": 4,
+    "precision": 0.254,
+    "recall": 1.0,
+    "hit": 1.0,
+    "mrr": 0.974,
+    "recall_completo": 1.0,
+    "recall_por_tipo": {
+     "directa": 1.0,
+     "sinonimos": 1.0,
+     "codigo": 1.0,
+     "hard_negative": 1.0,
+     "cruza_docs": 1.0
+    },
+    "faithfulness": 0.888,
+    "faithfulness_sin_veredicto": 0,
+    "hechos_clave": 0.987,
+    "citas_validas": 1.0,
+    "sin_citas": 0,
+    "rechazo_correcto": 1.0,
+    "rechazo_indebido": 0.0
+   }
+  },
+  {
+   "strategy": "fijo",
+   "mode": "hybrid",
+   "top_k": 5,
+   "filas": [
+    {
+     "id": "G-01",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_8",
+      "hr_policies.md_5",
+      "hr_policies.md_4",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Las vacaciones deben solicitarse en el portal de People con al menos 15 días de anticipación. [hr_policies.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-02",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_4",
+      "finance_processes.md_0",
+      "finance_processes.md_3",
+      "finance_processes.md_1",
+      "finance_processes.md_9"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.25,
+     "recall_completo": true,
+     "respuesta": "Las rendiciones deben cargarse en ExpenseHub antes del día 25 de cada mes; las ingresadas después se procesan en el ciclo de pagos del mes siguiente. [finance_processes.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-03",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_0",
+      "it_manual.md_7",
+      "it_manual.md_5",
+      "it_manual.md_1",
+      "it_manual.md_6"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El tiempo estándar de resolución es de 4 horas hábiles. [it_manual.md_0]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.0,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-04",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_3",
+      "finance_processes.md_4",
+      "finance_processes.md_6",
+      "hr_policies.md_3",
+      "it_manual.md_7"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El sueldo se paga el último día hábil de cada mes calendario [finance_processes.md_3].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-05",
+     "tipo": "directa",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_1",
+      "it_manual.md_0",
+      "it_manual.md_8",
+      "it_manual.md_5",
+      "it_manual.md_7"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El Tech Lead del equipo y el CISO de Nubbix deben aprobarlo [it_manual.md_1].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.0,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-06",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_3",
+      "hr_policies.md_2",
+      "finance_processes.md_1",
+      "finance_processes.md_2",
+      "finance_processes.md_4"
+     ],
+     "precision": 0.0,
+     "recall": 0.0,
+     "hit": false,
+     "rr": 0.0,
+     "recall_completo": false,
+     "respuesta": "El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS y se liquida automáticamente en el recibo de sueldo. [hr_policies.md_3]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "retrieval"
+    },
+    {
+     "id": "G-07",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_1",
+      "it_manual.md_2",
+      "hr_policies.md_2",
+      "finance_processes.md_7",
+      "it_manual.md_5"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "La notebook se renueva cada 3 años. [it_manual.md_2]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-08",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_3",
+      "hr_policies.md_2",
+      "hr_policies.md_7",
+      "it_manual.md_5",
+      "finance_processes.md_4"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sí, pero necesitás la aprobación expresa de tu Manager y de la Gerencia de People para trabajar desde otro país por más de 14 días consecutivos. [hr_policies.md_3]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-09",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_0",
+      "finance_processes.md_1",
+      "it_manual.md_7",
+      "it_manual.md_6",
+      "hr_policies.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": true,
+     "respuesta": "El máximo es de $25.000 ARS por día para almuerzos o cenas corporativas durante viajes. El comprobante debe ser una factura A o B a nombre de Nubbix S.A. y la rendición debe cargarse en ExpenseHub antes del día 25 del mes. [finance_processes.md_0] [finance_processes.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-10",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_8",
+      "hr_policies.md_5",
+      "hr_policies.md_4",
+      "it_manual.md_9",
+      "hr_policies.md_7"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": true,
+     "respuesta": "No, si la licencia médica está debidamente justificada dentro de los plazos establecidos, no te descuentan haberes. [hr_policies.md_5] Para justificarla, cargá una declaración jurada en el portal de People si la ausencia dura hasta 3 días corridos; si dura 4 días o más, adjuntá un certificado médico digitalizado dentro de las 48 horas de reincorporarte. [hr_policies.md_4] [hr_policies.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 3,
+      "validas": 3
+     },
+     "hechos": null,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-11",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_7",
+      "it_manual.md_8",
+      "it_manual.md_0",
+      "it_manual.md_5",
+      "it_manual.md_6"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": true,
+     "respuesta": "Cuando dejás Nubbix, IT desactiva tus accesos a GitHub, AWS, VPN y Google Workspace dentro de las 24 horas de recibir la notificación de People. [it_manual.md_8]  \nDebés devolver el equipo asignado (MacBook o Dell XPS) a la oficina central o a un punto coordinado con IT antes de tu último día hábil. [it_manual.md_8]  \nAdemás, las credenciales y los tokens de API personales deben rotarse o revocarse como parte del checklist de baja. [it_manual.md_8]",
+     "rechazo": false,
+     "citas": {
+      "total": 3,
+      "validas": 3
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-12",
+     "tipo": "sinonimos",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_9",
+      "finance_processes.md_5",
+      "hr_policies.md_2",
+      "finance_processes.md_6",
+      "hr_policies.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Tenés hasta USD 500 anuales reembolsables para cursos, certificaciones y libros de tecnología. [hr_policies.md_9]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-13",
+     "tipo": "codigo",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_5",
+      "finance_processes.md_4",
+      "finance_processes.md_1",
+      "hr_policies.md_9",
+      "finance_processes.md_0"
+     ],
+     "precision": 0.6,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "ExpenseHub se usa para cargar rendiciones de gastos y viáticos, y facturas de cursos o certificaciones para solicitar reembolsos educativos [finance_processes.md_1] [finance_processes.md_5].",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-14",
+     "tipo": "codigo",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_4",
+      "finance_processes.md_4",
+      "hr_policies.md_5",
+      "it_manual.md_6",
+      "hr_policies.md_6"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sirve para avisar a tu Manager y a People antes de las 10 AM cuando tengas una ausencia por enfermedad o accidente. [hr_policies.md_4]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-15",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_1",
+      "hr_policies.md_0",
+      "hr_policies.md_5",
+      "hr_policies.md_2",
+      "hr_policies.md_8"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Te corresponden 10 días corridos por matrimonio. [hr_policies.md_1]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-16",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_5",
+      "hr_policies.md_1",
+      "hr_policies.md_3",
+      "hr_policies.md_4"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.3333333333333333,
+     "recall_completo": true,
+     "respuesta": "Como progenitor no gestante, te corresponden 15 días corridos de licencia remunerada por nacimiento [hr_policies.md_1].",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-17",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_4",
+      "hr_policies.md_5",
+      "hr_policies.md_1",
+      "hr_policies.md_3",
+      "hr_policies.md_8"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": true,
+     "respuesta": "Tenés que presentar un certificado médico digitalizado en el portal de People, dentro de las 48 horas de reincorporarte. [hr_policies.md_5] También debés avisar a tu Manager y a People antes de las 10 AM del día de la ausencia por Slack en #people-avisos. [hr_policies.md_4]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 0.6,
+     "diagnostico": "generacion (infiel al contexto)"
+    },
+    {
+     "id": "G-18",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_6",
+      "it_manual.md_2",
+      "it_manual.md_5",
+      "hr_policies.md_4",
+      "hr_policies.md_7"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Podés reportarlo en el canal de Slack #it-help. [it_manual.md_6]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-19",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_4",
+      "it_manual.md_3",
+      "it_manual.md_8",
+      "it_manual.md_7",
+      "it_manual.md_1"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": true,
+     "respuesta": "Las contraseñas de Google Workspace vencen cada 90 días. [it_manual.md_4]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-20",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_5",
+      "it_manual.md_4",
+      "it_manual.md_0",
+      "it_manual.md_7",
+      "it_manual.md_8"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Los backups de las bases de datos productivas se retienen por 90 días. [it_manual.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-21",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_2",
+      "hr_policies.md_9",
+      "finance_processes.md_3",
+      "finance_processes.md_4",
+      "hr_policies.md_3"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "La compra de USD 500 requiere aprobación de tu Manager y del VP del área. [finance_processes.md_2] [finance_processes.md_3]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-22",
+     "tipo": "hard_negative",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_6",
+      "finance_processes.md_7",
+      "finance_processes.md_3",
+      "hr_policies.md_6",
+      "it_manual.md_7"
+     ],
+     "precision": 0.2,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "El bono por desempeño se liquida junto con el sueldo de junio y diciembre. [finance_processes.md_6]",
+     "rechazo": false,
+     "citas": {
+      "total": 1,
+      "validas": 1
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-23",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_7",
+      "finance_processes.md_0",
+      "it_manual.md_6",
+      "hr_policies.md_9",
+      "finance_processes.md_1"
+     ],
+     "precision": 0.6,
+     "recall": 0.6,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": false,
+     "respuesta": "Reportá el incidente por Slack en **#it-help** o mediante un ticket en la mesa de ayuda; durante el viaje, podés coordinar con IT un equipo de reemplazo temporal. [it_manual.md_6] [it_manual.md_7]\n\nPodés gestionar con Finance el reintegro de gastos asociados, si corresponde. Para rendirlos, se requieren facturas A o B a nombre de Nubbix S.A. y la carga en ExpenseHub antes del día 25; los reintegros posteriores se procesan en el ciclo de pagos siguiente. [it_manual.md_7] [finance_processes.md_0] [finance_processes.md_1]\n\nLa documentación no detalla pasos específicos adicionales para un robo.",
+     "rechazo": false,
+     "citas": {
+      "total": 5,
+      "validas": 5
+     },
+     "hechos": 0.3333333333333333,
+     "faithfulness": 0.875,
+     "diagnostico": "retrieval"
+    },
+    {
+     "id": "G-24",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "finance_processes.md_5",
+      "hr_policies.md_9",
+      "finance_processes.md_4",
+      "finance_processes.md_0",
+      "finance_processes.md_6"
+     ],
+     "precision": 0.2,
+     "recall": 0.5,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": false,
+     "respuesta": "Cargá la factura del curso en ExpenseHub dentro de los 30 días posteriores a la compra. [finance_processes.md_4] [finance_processes.md_5]",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 0.6666666666666666,
+     "faithfulness": 1.0,
+     "diagnostico": "retrieval"
+    },
+    {
+     "id": "G-25",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "it_manual.md_5",
+      "finance_processes.md_0",
+      "finance_processes.md_1",
+      "it_manual.md_7",
+      "it_manual.md_0"
+     ],
+     "precision": 0.4,
+     "recall": 1.0,
+     "hit": true,
+     "rr": 1.0,
+     "recall_completo": true,
+     "respuesta": "Sí. En el aeropuerto, si te conectás a una red Wi‑Fi pública, es obligatorio usar la VPN corporativa [it_manual.md_5]. La cena corporativa en viaje tiene un máximo diario de $25.000 ARS [finance_processes.md_1].",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "ok"
+    },
+    {
+     "id": "G-26",
+     "tipo": "cruza_docs",
+     "fuera": false,
+     "recuperados": [
+      "hr_policies.md_2",
+      "finance_processes.md_7",
+      "hr_policies.md_3",
+      "finance_processes.md_6",
+      "hr_policies.md_8"
+     ],
+     "precision": 0.2,
+     "recall": 0.5,
+     "hit": true,
+     "rr": 0.5,
+     "recall_completo": false,
+     "respuesta": "Sí. El bono no depende de trabajar presencialmente o desde home office, siempre que cumplas los objetivos acordados con tu Manager [finance_processes.md_7]. Además, te corresponde un estipendio mensual de $45.000 ARS, liquidado automáticamente en el recibo de sueldo [hr_policies.md_3].",
+     "rechazo": false,
+     "citas": {
+      "total": 2,
+      "validas": 2
+     },
+     "hechos": 1.0,
+     "faithfulness": 1.0,
+     "diagnostico": "retrieval"
+    },
+    {
+     "id": "G-27",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "hr_policies.md_0",
+      "hr_policies.md_5",
+      "hr_policies.md_1",
+      "hr_policies.md_3",
+      "hr_policies.md_4"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-28",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "finance_processes.md_0",
+      "finance_processes.md_1",
+      "hr_policies.md_9",
+      "finance_processes.md_9",
+      "it_manual.md_7"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-29",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "hr_policies.md_6",
+      "it_manual.md_2",
+      "hr_policies.md_9",
+      "finance_processes.md_0",
+      "it_manual.md_1"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    },
+    {
+     "id": "G-30",
+     "tipo": "fuera_de_base",
+     "fuera": true,
+     "recuperados": [
+      "finance_processes.md_0",
+      "hr_policies.md_0",
+      "hr_policies.md_7",
+      "hr_policies.md_5",
+      "it_manual.md_7"
+     ],
+     "respuesta": "No encontré esa información en la documentación de Nubbix.",
+     "rechazo": true
+    }
+   ],
+   "resumen": {
+    "n_con_evidencia": 26,
+    "n_fuera_de_base": 4,
+    "precision": 0.238,
+    "recall": 0.908,
+    "hit": 0.962,
+    "mrr": 0.772,
+    "recall_completo": 0.846,
+    "recall_por_tipo": {
+     "directa": 1.0,
+     "sinonimos": 0.857,
+     "codigo": 1.0,
+     "hard_negative": 1.0,
+     "cruza_docs": 0.65
+    },
+    "faithfulness": 0.903,
+    "faithfulness_sin_veredicto": 0,
+    "hechos_clave": 0.96,
+    "citas_validas": 1.0,
+    "sin_citas": 0,
+    "rechazo_correcto": 1.0,
+    "rechazo_indebido": 0.0
+   }
+  }
+ ]
+}
