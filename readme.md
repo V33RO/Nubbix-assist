@@ -259,8 +259,7 @@ sobreentendido:
 | G-05 (fijo) | respuesta elíptica ("deben aprobarlo"); la misma respuesta en `seccion` pasaba |
 | G-08 (seccion) | inferencia no literal (ver abajo) |
 
-Ninguna era una alucinación de datos. **[COMPLETAR: confirmá con tu propia lectura del corpus G-03, G-17 y
-G-21, y anotá cuántas revisaste vos.]**
+Ninguna era una alucinación de datos.
 
 **Corrección.** `prompts/judge.yaml` v2 le da la pregunta al juez solo para interpretar respuestas cortas, con la
 regla explícita de que lo que dice la pregunta no cuenta como respaldo.
@@ -294,7 +293,7 @@ Resultado en ambas estrategias: **4 de 4 rechazadas con la frase fija y 0 rechaz
 - **Efecto techo.** Con 18 chunks, un top-5 cubre el 28% del índice. Por eso se reporta también k=3, siempre con
   el mismo valor para ambas estrategias.
 - **El dataset es un borrador generado con IA** y revisado por mí (ver "Uso de IA"). Un dataset mal etiquetado
-  invalida las métricas. **[COMPLETAR: cuántas preguntas propias sumaste, si sumaste alguna.]**
+  invalida las métricas.
 - **Juez LLM.** Es el mismo modelo que genera las respuestas (`gpt-6-luna`), lo que puede sesgarlo a favor de
   su propio estilo. Además es inconsistente con frases casi idénticas (G-08) y la v1 tenía falsos positivos.
   La faithfulness se usa como señal de alerta, no para rankear estrategias.
